@@ -19,7 +19,10 @@ p{line-height:1.9}
 input{width:100%;padding:13px;border:1px solid #ccc;border-radius:8px;font-size:16px}
 .search{width:100%;background:#1769aa;color:white}
 .info{background:#f1f6fb;padding:12px;border-radius:9px;margin-top:12px;line-height:2}
+.item{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid #e3eaf1;padding:10px 0}
+.item span:last-child{font-weight:bold;direction:ltr;text-align:left}
 .status{margin-top:12px;line-height:1.8}
+.note{font-size:12px;color:#777;line-height:1.8}
 </style>
 </head>
 <body>
@@ -34,6 +37,7 @@ input{width:100%;padding:13px;border:1px solid #ccc;border-radius:8px;font-size:
 <button onclick="showPage('alerts',this)">هشدارها</button>
 </nav>
 <main id="content"></main>
+
 <script>
 function showPage(page,btn){
 document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
@@ -41,18 +45,18 @@ btn.classList.add('active');
 const c=document.getElementById('content');
 
 if(page==='home'){
-c.innerHTML='<div class="card"><h3>به همراه بورس خوش آمدید</h3><p>سامانه بررسی و تحلیل بازار بورس تهران</p><p>اتصال آزمایشی به TSETMC فعال است.</p></div>';
+c.innerHTML='<div class="card"><h3>به همراه بورس خوش آمدید</h3><p>سامانه بررسی و تحلیل بازار بورس تهران</p><p>اتصال آزمایشی به TSETMC</p></div>';
 }
 if(page==='scanner'){
-c.innerHTML='<div class="card"><h3>اسکنر بازار</h3><p>قابلیت اسکن بازار در مراحل بعدی تکمیل می‌شود.</p></div>';
+c.innerHTML='<div class="card"><h3>اسکنر بازار</h3><p>قابلیت اسکن کل بازار در مراحل بعدی تکمیل می‌شود.</p></div>';
 }
 if(page==='analysis'){
 c.innerHTML=`
 <div class="card">
-<h3>جست‌وجوی نماد در بورس تهران</h3>
-<input id="symbol" value="فولاد" placeholder="مثلاً فولاد">
+<h3>تحلیل و اطلاعات معاملاتی</h3>
+<input id="symbol" value="فولاد" placeholder="نام نماد مثل فولاد">
 <br><br>
-<button class="search" onclick="searchSymbol()">جست‌وجوی نماد</button>
+<button class="search" onclick="searchSymbol()">جست‌وجو و دریافت اطلاعات</button>
 <div id="status" class="status"></div>
 <div id="result"></div>
 </div>`;
@@ -60,6 +64,23 @@ c.innerHTML=`
 if(page==='alerts'){
 c.innerHTML='<div class="card"><h3>هشدارها</h3><p>هنوز هشداری ثبت نشده است.</p></div>';
 }
+}
+
+function numberText(value){
+if(value===null || value===undefined || value==='') return 'ثبت نشده';
+const n=Number(value);
+return Number.isFinite(n)?n.toLocaleString('en-US'):'ثبت نشده';
+}
+
+function addRow(parent,label,value){
+const row=document.createElement('div');
+row.className='item';
+const a=document.createElement('span');
+const b=document.createElement('span');
+a.textContent=label;
+b.textContent=value;
+row.append(a,b);
+parent.appendChild(row);
 }
 
 async function searchSymbol(){
@@ -72,52 +93,70 @@ status.textContent='نام نماد را وارد کن.';
 return;
 }
 
-status.textContent='در حال دریافت اطلاعات...';
+status.textContent='در حال جست‌وجوی نماد...';
 result.innerHTML='';
 
 try{
-const url='https://cdn.tsetmc.com/api/Instrument/GetInstrumentSearch/'+encodeURIComponent(s);
-const response=await fetch(url);
+const searchUrl='https://cdn.tsetmc.com/api/Instrument/GetInstrumentSearch/'+encodeURIComponent(s);
+const searchResponse=await fetch(searchUrl);
+if(!searchResponse.ok) throw new Error('خطا در جست‌وجوی نماد');
 
-if(!response.ok) throw new Error('خطای سرور: '+response.status);
+const searchData=await searchResponse.json();
+const list=searchData.instrumentSearch||[];
+const item=list.find(x=>(x.lVal18AFC||'').trim()===s)||list[0];
 
-const data=await response.json();
-const list=data.instrumentSearch || [];
+if(!item) throw new Error('نمادی پیدا نشد.');
 
-if(!list.length){
-status.textContent='نمادی پیدا نشد.';
-return;
-}
+const box=document.createElement('div');
+box.className='info';
+const heading=document.createElement('h3');
+heading.textContent='مشخصات نماد';
+box.appendChild(heading);
 
-const item=list.find(x=>
-(x.lVal18AFC || '').trim()===s
-) || list[0];
+addRow(box,'نماد',item.lVal18AFC);
+addRow(box,'نام شرکت',item.lVal30);
+addRow(box,'شناسه نماد',item.insCode);
 
-const name=document.createElement('div');
-name.className='info';
+result.appendChild(box);
+status.textContent='در حال دریافت اطلاعات معاملات...';
 
+const priceUrl='https://cdn.tsetmc.com/api/ClosingPrice/GetClosingPriceInfo/'+item.insCode;
+const priceResponse=await fetch(priceUrl);
+if(!priceResponse.ok) throw new Error('اطلاعات معاملات دریافت نشد.');
+
+const priceData=await priceResponse.json();
+const p=priceData.closingPriceInfo;
+
+if(!p) throw new Error('اطلاعات قیمت در پاسخ وجود ندارد.');
+
+const prices=document.createElement('div');
+prices.className='info';
 const title=document.createElement('h3');
-title.textContent='اطلاعات نماد';
-name.appendChild(title);
+title.textContent='اطلاعات معاملات';
+prices.appendChild(title);
 
-function addRow(label,value){
-const p=document.createElement('p');
-p.textContent=label+' : '+(value ?? 'ثبت نشده');
-name.appendChild(p);
-}
+addRow(prices,'آخرین قیمت',numberText(p.pDrCotVal)+' ریال');
+addRow(prices,'قیمت پایانی',numberText(p.pClosing)+' ریال');
+addRow(prices,'اولین قیمت',numberText(p.pf)+' ریال');
+addRow(prices,'کمترین قیمت',numberText(p.priceMin)+' ریال');
+addRow(prices,'بیشترین قیمت',numberText(p.priceMax)+' ریال');
+addRow(prices,'تعداد معاملات',numberText(p.zTotTran));
+addRow(prices,'حجم معاملات',numberText(p.qTotTran5J));
+addRow(prices,'ارزش معاملات',numberText(p.qTotCap)+' ریال');
 
-addRow('نماد',item.lVal18AFC);
-addRow('نام شرکت',item.lVal30);
-addRow('شناسه نماد',item.insCode);
+result.appendChild(prices);
 
-result.appendChild(name);
-status.textContent='اطلاعات نماد با موفقیت دریافت شد.';
+const note=document.createElement('p');
+note.className='note';
+note.textContent='منبع: TSETMC. اطلاعات مربوط به آخرین داده ثبت‌شده در سامانه است و ممکن است با تأخیر همراه باشد.';
+result.appendChild(note);
 
+status.textContent='اطلاعات نماد و معاملات دریافت شد.';
 }catch(error){
-status.textContent='دریافت اطلاعات ناموفق بود.';
-const p=document.createElement('p');
-p.textContent=error.message+' - ممکن است دسترسی شبکه محدود شده باشد.';
-result.appendChild(p);
+status.textContent='دریافت اطلاعات کامل نشد.';
+const msg=document.createElement('p');
+msg.textContent=error.message+'؛ ممکن است سرویس موقتاً در دسترس نباشد.';
+result.appendChild(msg);
 }
 }
 
