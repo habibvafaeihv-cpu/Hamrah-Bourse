@@ -13,11 +13,12 @@ nav{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:12px;backgr
 button{border:0;border-radius:9px;padding:12px 4px;background:#e6edf5;color:#123d68;font-weight:bold}
 button.active{background:#1769aa;color:white}
 main{padding:16px}
-.card{background:white;padding:17px;border-radius:13px;margin-bottom:12px}
+.card{background:white;padding:17px;border-radius:13px;margin-bottom:12px;box-shadow:0 2px 8px #0000000d}
 h3{color:#1769aa;margin-top:0}
 p{line-height:1.9}
 input{width:100%;padding:13px;border:1px solid #ccc;border-radius:8px;font-size:16px}
-pre{white-space:pre-wrap;overflow-wrap:anywhere;direction:ltr;text-align:left;background:#f1f3f5;padding:12px;border-radius:8px;font-size:12px}
+.search{width:100%;background:#1769aa;color:white}
+.info{background:#f1f6fb;padding:12px;border-radius:9px;margin-top:12px;line-height:2}
 .status{margin-top:12px;line-height:1.8}
 </style>
 </head>
@@ -38,38 +39,88 @@ function showPage(page,btn){
 document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
 btn.classList.add('active');
 const c=document.getElementById('content');
+
 if(page==='home'){
-c.innerHTML='<div class="card"><h3>به همراه بورس خوش آمدید</h3><p>سامانه بررسی و تحلیل بازار بورس تهران</p><p>نسخه آزمایشی اتصال به TSETMC</p></div>';
+c.innerHTML='<div class="card"><h3>به همراه بورس خوش آمدید</h3><p>سامانه بررسی و تحلیل بازار بورس تهران</p><p>اتصال آزمایشی به TSETMC فعال است.</p></div>';
 }
 if(page==='scanner'){
-c.innerHTML='<div class="card"><h3>اسکنر بازار</h3><p>بخش اسکن بازار در مراحل بعدی تکمیل می‌شود.</p></div>';
+c.innerHTML='<div class="card"><h3>اسکنر بازار</h3><p>قابلیت اسکن بازار در مراحل بعدی تکمیل می‌شود.</p></div>';
 }
 if(page==='analysis'){
-c.innerHTML='<div class="card"><h3>جست‌وجوی نماد در TSETMC</h3><input id="symbol" value="فولاد" placeholder="نام نماد مثل فولاد"><br><br><button onclick="searchSymbol()">جست‌وجو</button><div id="status" class="status"></div><pre id="result">هنوز جست‌وجویی انجام نشده است.</pre></div>';
+c.innerHTML=`
+<div class="card">
+<h3>جست‌وجوی نماد در بورس تهران</h3>
+<input id="symbol" value="فولاد" placeholder="مثلاً فولاد">
+<br><br>
+<button class="search" onclick="searchSymbol()">جست‌وجوی نماد</button>
+<div id="status" class="status"></div>
+<div id="result"></div>
+</div>`;
 }
 if(page==='alerts'){
 c.innerHTML='<div class="card"><h3>هشدارها</h3><p>هنوز هشداری ثبت نشده است.</p></div>';
 }
 }
+
 async function searchSymbol(){
 const s=document.getElementById('symbol').value.trim();
 const status=document.getElementById('status');
 const result=document.getElementById('result');
-if(!s){status.textContent='نام نماد را وارد کن.';return;}
-status.textContent='در حال دریافت اطلاعات از TSETMC...';
-result.textContent='';
+
+if(!s){
+status.textContent='نام نماد را وارد کن.';
+return;
+}
+
+status.textContent='در حال دریافت اطلاعات...';
+result.innerHTML='';
+
 try{
 const url='https://cdn.tsetmc.com/api/Instrument/GetInstrumentSearch/'+encodeURIComponent(s);
 const response=await fetch(url);
-if(!response.ok) throw new Error('خطای پاسخ سرور: '+response.status);
+
+if(!response.ok) throw new Error('خطای سرور: '+response.status);
+
 const data=await response.json();
-status.textContent='پاسخ از TSETMC دریافت شد.';
-result.textContent=JSON.stringify(data,null,2);
+const list=data.instrumentSearch || [];
+
+if(!list.length){
+status.textContent='نمادی پیدا نشد.';
+return;
+}
+
+const item=list.find(x=>
+(x.lVal18AFC || '').trim()===s
+) || list[0];
+
+const name=document.createElement('div');
+name.className='info';
+
+const title=document.createElement('h3');
+title.textContent='اطلاعات نماد';
+name.appendChild(title);
+
+function addRow(label,value){
+const p=document.createElement('p');
+p.textContent=label+' : '+(value ?? 'ثبت نشده');
+name.appendChild(p);
+}
+
+addRow('نماد',item.lVal18AFC);
+addRow('نام شرکت',item.lVal30);
+addRow('شناسه نماد',item.insCode);
+
+result.appendChild(name);
+status.textContent='اطلاعات نماد با موفقیت دریافت شد.';
+
 }catch(error){
-status.textContent='دریافت اطلاعات ناموفق بود. ممکن است دسترسی مرورگر محدود باشد.';
-result.textContent=error.message;
+status.textContent='دریافت اطلاعات ناموفق بود.';
+const p=document.createElement('p');
+p.textContent=error.message+' - ممکن است دسترسی شبکه محدود شده باشد.';
+result.appendChild(p);
 }
 }
+
 showPage('home',document.querySelector('nav button'));
 </script>
 </body>
