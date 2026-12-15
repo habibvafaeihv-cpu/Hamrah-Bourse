@@ -30,12 +30,14 @@ input{width:100%;padding:13px;border:1px solid #ccc;border-radius:8px;font-size:
 <h2>همراه بورس</h2>
 <div>دستیار بررسی بازار سرمایه</div>
 </header>
+
 <nav>
 <button class="active" onclick="showPage('home',this)">خانه</button>
 <button onclick="showPage('scanner',this)">اسکنر بازار</button>
 <button onclick="showPage('analysis',this)">تحلیل نماد</button>
 <button onclick="showPage('alerts',this)">هشدارها</button>
 </nav>
+
 <main id="content"></main>
 
 <script>
@@ -83,6 +85,38 @@ row.append(a,b);
 parent.appendChild(row);
 }
 
+// محاسبه RSI با میانگین ساده تغییرات ۱۴ روزه
+function calculateRSI(closes,period=14){
+if(closes.length<=period) return null;
+
+let gains=0,losses=0;
+for(let i=closes.length-period;i<closes.length;i++){
+const change=closes[i]-closes[i-1];
+if(change>0) gains+=change;
+else losses+=Math.abs(change);
+}
+
+const avgGain=gains/period;
+const avgLoss=losses/period;
+
+if(avgLoss===0) return avgGain===0?50:100;
+
+const rs=avgGain/avgLoss;
+return 100-(100/(1+rs));
+}
+
+function calculateMA(values,period=20){
+if(values.length<period) return null;
+const last=values.slice(-period);
+return last.reduce((sum,v)=>sum+v,0)/period;
+}
+
+function formatDate(d){
+const s=String(d);
+if(s.length!==8) return s;
+return s.slice(0,4)+'/'+s.slice(4,6)+'/'+s.slice(6,8);
+}
+
 async function searchSymbol(){
 const s=document.getElementById('symbol').value.trim();
 const status=document.getElementById('status');
@@ -116,8 +150,8 @@ box.appendChild(heading);
 addRow(box,'نماد',item.lVal18AFC);
 addRow(box,'نام شرکت',item.lVal30);
 addRow(box,'شناسه نماد',item.insCode);
-
 result.appendChild(box);
+
 status.textContent='در حال دریافت اطلاعات معاملات...';
 
 const priceUrl='https://cdn.tsetmc.com/api/ClosingPrice/GetClosingPriceInfo/'+item.insCode;
@@ -146,12 +180,64 @@ addRow(prices,'ارزش معاملات',numberText(p.qTotCap)+' ریال');
 
 result.appendChild(prices);
 
+// دریافت تاریخچه قیمت
+status.textContent='در حال دریافت تاریخچه قیمت...';
+
+const historyUrl='https://cdn.tsetmc.com/api/ClosingPrice/GetInstrumentCalendar/'+item.insCode;
+const historyResponse=await fetch(historyUrl);
+
+if(!historyResponse.ok) throw new Error('دریافت تاریخچه قیمت ناموفق بود.');
+
+const historyData=await historyResponse.json();
+const history=historyData.instrumentCalendar||[];
+
+const validHistory=history
+.filter(x=>x.dEven && Number.isFinite(Number(x.pClosing)) && Number(x.pClosing)>0)
+.sort((a,b)=>Number(a.dEven)-Number(b.dEven));
+
+if(validHistory.length===0) throw new Error('تاریخچه قیمت خالی است.');
+
+const closes=validHistory.map(x=>Number(x.pClosing));
+const volumes=validHistory.map(x=>Number(x.qTotTran5J)||0);
+
+const historyBox=document.createElement('div');
+historyBox.className='info';
+
+const historyTitle=document.createElement('h3');
+historyTitle.textContent='تاریخچه و تحلیل تکنیکال';
+historyBox.appendChild(historyTitle);
+
+addRow(historyBox,'تعداد روزهای تاریخی',numberText(validHistory.length));
+
+const rsi=calculateRSI(closes,14);
+const ma20=calculateMA(closes,20);
+
+addRow(historyBox,'RSI (14)',rsi===null?'اطلاعات کافی نیست':rsi.toFixed(2));
+addRow(historyBox,'میانگین متحرک ۲۰ روزه',ma20===null?'اطلاعات کافی نیست':numberText(ma20.toFixed(2))+' ریال');
+
+const lastDate=validHistory[validHistory.length-1];
+addRow(historyBox,'آخرین تاریخ تاریخچه',formatDate(lastDate.dEven));
+
+const lastVolume=volumes[volumes.length-1];
+addRow(historyBox,'حجم آخرین روز تاریخچه',numberText(lastVolume));
+
+const recent=document.createElement('h3');
+recent.textContent='۱۰ قیمت پایانی آخر';
+historyBox.appendChild(recent);
+
+validHistory.slice(-10).reverse().forEach(x=>{
+addRow(historyBox,formatDate(x.dEven),numberText(x.pClosing)+' ریال');
+});
+
+result.appendChild(historyBox);
+
 const note=document.createElement('p');
 note.className='note';
-note.textContent='منبع: TSETMC. اطلاعات مربوط به آخرین داده ثبت‌شده در سامانه است و ممکن است با تأخیر همراه باشد.';
+note.textContent='منبع: TSETMC. RSI با روش میانگین ساده محاسبه شده است. این نسخه آزمایشی است و هنوز تحلیل کامل یا سیگنال خرید و فروش ارائه نمی‌کند.';
 result.appendChild(note);
 
-status.textContent='اطلاعات نماد و معاملات دریافت شد.';
+status.textContent='اطلاعات معاملات و تاریخچه دریافت شد.';
+
 }catch(error){
 status.textContent='دریافت اطلاعات کامل نشد.';
 const msg=document.createElement('p');
