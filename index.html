@@ -1,0 +1,60 @@
+
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>همراه بورس</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f3f6fa;color:#172b4d;font-family:Tahoma,Arial}
+header{background:#123d68;color:white;padding:22px 16px;text-align:center}
+header h2{margin:0 0 8px}
+nav{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;padding:12px;background:white}
+button{border:0;border-radius:9px;padding:12px 5px;background:#e6edf5;color:#123d68;font-weight:bold}
+button.active{background:#1769aa;color:white}
+main{padding:16px}
+.card{background:white;padding:18px;border-radius:13px;margin-bottom:12px;box-shadow:0 2px 8px #0000000d}
+h3{margin-top:0;color:#1769aa}
+p{line-height:2}
+small{color:#777}
+</style>
+</head>
+<body>
+<header>
+<h2>همراه بورس</h2>
+<div>دستیار بررسی بازار سرمایه</div>
+</header>
+<nav>
+<button class="active" onclick="showPage('home',this)">خانه</button>
+<button onclick="showPage('scanner',this)">اسکنر بازار</button>
+<button onclick="showPage('analysis',this)">تحلیل نماد</button>
+<button onclick="showPage('alerts',this)">هشدارها</button>
+</nav>
+<main id="content"></main>
+<script>
+function showPage(page,btn){
+document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
+btn.classList.add('active');
+const content=document.getElementById('content');
+if(page==='home'){
+content.innerHTML='<div class="card"><h3>به همراه بورس خوش آمدید</h3><p>سامانه بررسی و تحلیل بازار بورس تهران</p><p>از منوی بالا بخش مورد نظر را انتخاب کنید.</p></div><div class="card"><h3>وضعیت سامانه</h3><p>نسخه اولیه برنامه فعال است.</p><small>اتصال به داده‌های زنده هنوز راه‌اندازی نشده است.</small></div>';
+}
+if(page==='scanner'){
+content.innerHTML='<div class="card"><h3>اسکنر بازار</h3><p>آماده بررسی نمادها</p><p>در نسخه بعدی، فیلترهای ورود پول، حجم مشکوک و قدرت خریدار اضافه می‌شوند.</p><small>هنوز اسکن واقعی بازار انجام نمی‌شود.</small></div>';
+}
+if(page==='analysis'){
+content.innerHTML='<div class="card"><h3>تحلیل نماد</h3><p>نام نماد مورد نظر را انتخاب کنید.</p><input id="symbol" placeholder="مثلاً وپاسار" style="padding:12px;width:100%;border:1px solid #ccc;border-radius:8px"><br><br><button onclick="analyze()">بررسی نماد</button><div id="result"></div></div>';
+}
+if(page==='alerts'){
+content.innerHTML='<div class="card"><h3>هشدارها</h3><p>در این بخش هشدارهای قیمتی و معاملاتی نمایش داده خواهند شد.</p><small>هنوز هشداری ثبت نشده است.</small></div>';
+}
+}
+function analyze(){
+let s=document.getElementById('symbol').value.trim();
+document.getElementById('result').innerHTML=s?'<p>نماد '+s+' انتخاب شد.</p><small>تحلیل واقعی پس از اتصال به داده‌های بازار فعال می‌شود.</small>':'<p>لطفاً نام نماد را وارد کنید.</p>';
+}
+showPage('home',document.querySelector('nav button'));
+</script>
+</body>
+</html>
