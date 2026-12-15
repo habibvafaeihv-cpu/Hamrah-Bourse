@@ -211,10 +211,35 @@ addRow(historyBox,'تعداد روزهای تاریخی',numberText(validHistory
 
 const rsi=calculateRSI(closes,14);
 const ma20=calculateMA(closes,20);
+  const ema=(values,period)=>{
+if(values.length<period) return null;
+const k=2/(period+1);
+let result=values.slice(0,period).reduce((a,b)=>a+b,0)/period;
+for(let i=period;i<values.length;i++){
+result=values[i]*k+result*(1-k);
+}
+return result;
+};
 
+const ema12=ema(closes,12);
+const ema26=ema(closes,26);
+const macd=ema12===null||ema26===null?null:ema12-ema26;
+const macdSeries=[];
+for(let i=0;i<closes.length;i++){
+const e12=ema(closes.slice(0,i+1),12);
+const e26=ema(closes.slice(0,i+1),26);
+if(e12!==null&&e26!==null){
+macdSeries.push(e12-e26);
+}
+}
+
+const signal=ema(macdSeries,9);
+const histogram=signal===null||macd===null?null:macd-signal;
 addRow(historyBox,'RSI (14)',rsi===null?'اطلاعات کافی نیست':rsi.toFixed(2));
 addRow(historyBox,'میانگین متحرک ۲۰ روزه',ma20===null?'اطلاعات کافی نیست':numberText(ma20.toFixed(2))+' ریال');
-
+addRow(historyBox,'MACD (12,26)',macd===null?'اطلاعات کافی نیست':macd.toFixed(2));
+addRow(historyBox,'Signal (9)',signal===null?'اطلاعات کافی نیست':signal.toFixed(2));
+addRow(historyBox,'Histogram',histogram===null?'اطلاعات کافی نیست':histogram.toFixed(2));
 const lastDate=validHistory[validHistory.length-1];
 addRow(historyBox,'آخرین تاریخ تاریخچه',formatDate(lastDate.dEven));
 
