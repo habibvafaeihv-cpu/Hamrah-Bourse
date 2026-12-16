@@ -260,6 +260,24 @@ result.appendChild(prices);
 const closes=validHistory.map(x=>Number(x.pClosing));
 const volumes=validHistory.map(x=>Number(x.qTotTran5J)||0);
 
+const todayVolume=volumes[volumes.length-1];
+const previousVolumes=volumes.slice(-21,-1);
+
+const averageVolume=previousVolumes.length===20
+?previousVolumes.reduce((sum,v)=>sum+v,0)/20
+:null;
+
+const volumeRatio=averageVolume&&averageVolume>0
+?todayVolume/averageVolume
+:null;
+
+let volumeStatus='اطلاعات کافی نیست';
+if(volumeRatio!==null){
+if(volumeRatio>=2) volumeStatus='حجم مشکوک';
+else if(volumeRatio>=1.5) volumeStatus='حجم قابل توجه';
+else volumeStatus='حجم عادی';
+}
+
 const historyBox=document.createElement('div');
 historyBox.className='info';
 const historyTitle=document.createElement('h3');
@@ -279,6 +297,11 @@ addRow(historyBox,'MACD (12,26)',macdData.macd===null?'اطلاعات کافی �
 addRow(historyBox,'Signal (9)',macdData.signal===null?'اطلاعات کافی نیست':macdData.signal.toFixed(2));
 addRow(historyBox,'Histogram',macdData.histogram===null?'اطلاعات کافی نیست':macdData.histogram.toFixed(2));
 addRow(historyBox,'MFI (14)',mfi===null?'اطلاعات کافی نیست':mfi.toFixed(2));
+
+addRow(historyBox,'حجم امروز',numberText(todayVolume));
+addRow(historyBox,'میانگین حجم ۲۰ روز قبل',averageVolume===null?'اطلاعات کافی نیست':numberText(averageVolume.toFixed(0)));
+addRow(historyBox,'نسبت حجم به میانگین',volumeRatio===null?'اطلاعات کافی نیست':volumeRatio.toFixed(2)+' برابر');
+addRow(historyBox,'وضعیت حجم معاملات',volumeStatus);
 
 addRow(historyBox,'آخرین تاریخ تاریخچه',formatDate(last.dEven));
 addRow(historyBox,'حجم آخرین روز تاریخچه',numberText(last.qTotTran5J));
