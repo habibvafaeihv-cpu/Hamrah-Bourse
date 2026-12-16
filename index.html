@@ -38,6 +38,10 @@ button:disabled{opacity:.55;cursor:wait}
 .filter-setting label{display:block;font-size:13px;margin-bottom:5px}
 .filter-setting input{background:white}
 .mode-option{display:block;padding:8px}
+.reason-box{background:#f4f8fc;border:1px solid #dce8f3;border-radius:9px;padding:10px;margin:12px 0}
+.reason-title{font-weight:bold;color:#1769aa;margin-bottom:7px}
+.reason-tag{display:inline-block;background:#e2f2e9;color:#17683f;border:1px solid #c9e6d5;border-radius:6px;padding:6px 8px;margin:3px;font-size:12px;line-height:1.7}
+.reason-empty{font-size:12px;color:#777;line-height:1.8}
 </style>
 </head>
 <body>
@@ -453,7 +457,6 @@ function scoreStock(x){
  return {score:Math.min(100,Math.round(score)),notes};
 }
 
-// خواندن تنظیمات فیلترها
 function getFilterSettings(){
  const checked=id=>document.getElementById(id)?.checked||false;
  const value=(id,def)=>{
@@ -475,38 +478,53 @@ function getFilterSettings(){
  };
 }
 
-// بررسی انطباق هر نماد با فیلترهای انتخابی
+function getFilterMatches(x,f){
+ let matches=[];
+
+ if(f.suspicious&&x.volumeRatio!==null&&x.volumeRatio>=f.suspiciousThreshold){
+ matches.push('حجم مشکوک: '+x.volumeRatio.toFixed(2)+' برابر میانگین');
+ }
+
+ if(f.moneyIn&&x.netFlow!==null&&x.netFlow>0&&x.netFlow/1e9>=f.moneyThreshold){
+ matches.push('ورود پول حقیقی تخمینی: '+numberText(x.netFlow/1e9)+' میلیارد تومان');
+ }
+
+ if(f.moneyOut&&x.netFlow!==null&&x.netFlow<0&&Math.abs(x.netFlow)/1e9>=f.moneyThreshold){
+ matches.push('خروج پول حقیقی تخمینی: '+numberText(Math.abs(x.netFlow)/1e9)+' میلیارد تومان');
+ }
+
+ if(f.volume&&x.volumeRatio!==null&&x.volumeRatio>=f.volumeThreshold){
+ matches.push('نسبت حجم بالا: '+x.volumeRatio.toFixed(2)+' برابر میانگین ۲۰ روزه');
+ }
+
+ if(f.power&&x.power!==null&&x.power>=f.powerThreshold){
+ matches.push('قدرت خرید حقیقی: '+x.power.toFixed(2)+' برابر');
+ }
+
+ return matches;
+}
+
 function applyStockFilters(x,f){
  let conditions=[];
 
  if(f.suspicious){
- conditions.push(
- x.volumeRatio!==null&&x.volumeRatio>=f.suspiciousThreshold
- );
+ conditions.push(x.volumeRatio!==null&&x.volumeRatio>=f.suspiciousThreshold);
  }
 
  if(f.moneyIn){
- conditions.push(
- x.netFlow!==null&&x.netFlow>0&&x.netFlow/1e9>=f.moneyThreshold
- );
+ conditions.push(x.netFlow!==null&&x.netFlow>0&&x.netFlow/1e9>=f.moneyThreshold);
  }
 
  if(f.moneyOut){
- conditions.push(
- x.netFlow!==null&&x.netFlow<0&&Math.abs(x.netFlow)/1e9>=f.moneyThreshold
- );
+ conditions.push(x.netFlow!==null&&x.netFlow<0&&Math.abs(x.netFlow)/1e9>=f.moneyThreshold);
  }
 
  if(f.volume){
- conditions.push(
- x.volumeRatio!==null&&x.volumeRatio>=f.volumeThreshold
- );
+ conditions.push(x.volumeRatio!==null&&x.volumeRatio>=f.volumeThreshold);
  }
 
  if(f.power){
- conditions.push(
- x.power!==null&&x.power>=f.powerThreshold
- );
+ conditions.push(x.power!==null&&x.power>=f.powerThreshold);
  }
 
  if(!conditions.length)return true;
@@ -514,6 +532,58 @@ function applyStockFilters(x,f){
  return f.mode==='AND'
  ?conditions.every(Boolean)
  :conditions.some(Boolean);
+}
+
+function buildReasonsBox(x,f){
+ const box=document.createElement('div');
+ box.className='reason-box';
+
+ const title=document.createElement('div');
+ title.className='reason-title';
+ title.textContent='دلایل انتخاب نماد';
+ box.appendChild(title);
+
+ let reasons=getFilterMatches(x,f);
+
+ if(reasons.length){
+ reasons.forEach(reason=>{
+ const tag=document.createElement('span');
+ tag.className='reason-tag';
+ tag.textContent=reason;
+ box.appendChild(tag);
+ });
+ }else if(!f.suspicious&&!f.moneyIn&&!f.moneyOut&&!f.volume&&!f.power){
+ let general=[];
+
+ if(x.netFlow!==null&&x.netFlow>0)general.push('ورود پول حقیقی تخمینی');
+ if(x.netFlow!==null&&x.netFlow<0)general.push('خروج پول حقیقی تخمینی');
+ if(x.power!==null&&x.power>=1.5)general.push('قدرت خرید بالای حقیقی');
+ if(x.volumeRatio!==null&&x.volumeRatio>=2)general.push('حجم بیش از دو برابر میانگین');
+ if(x.rsi!==null&&x.rsi>=50&&x.rsi<=68)general.push('RSI در محدوده مثبت');
+ if(x.mfi!==null&&x.mfi>=50&&x.mfi<=80)general.push('MFI در محدوده مثبت');
+ if(x.ma!==null&&x.price>x.ma)general.push('قیمت بالاتر از میانگین متحرک ۲۰ روزه');
+
+ general.forEach(reason=>{
+ const tag=document.createElement('span');
+ tag.className='reason-tag';
+ tag.textContent=reason;
+ box.appendChild(tag);
+ });
+
+ if(!general.length){
+ const empty=document.createElement('div');
+ empty.className='reason-empty';
+ empty.textContent='نماد بر اساس امتیاز کلی اسکنر نمایش داده شده است؛ سیگنال مثبت مشخصی در معیارهای بالا ثبت نشده است.';
+ box.appendChild(empty);
+ }
+ }else{
+ const empty=document.createElement('div');
+ empty.className='reason-empty';
+ empty.textContent='شرط انتخاب‌شده‌ای برای نمایش دلیل وجود ندارد.';
+ box.appendChild(empty);
+ }
+
+ return box;
 }
 
 async function runScanner(){
@@ -582,6 +652,9 @@ async function runScanner(){
  let sc=c?+c.sell_CountI||0:0;
 
  let power=bc>0&&sc>0&&sell>0?(buy/bc)/(sell/sc):null;
+
+ // buy و sell حجم سهم هستند؛ قیمت ریالی است.
+ // تقسیم بر ۱۰، ارزش خالص را به تومان تبدیل می‌کند.
  let net=c?(buy-sell)*price/10:null;
 
  let x={
@@ -614,7 +687,6 @@ async function runScanner(){
  if(!results.length)
  throw Error('داده کافی برای محاسبه هیچ‌یک از نمادها دریافت نشد.');
 
- // اعمال فیلترهای انتخابی
  let totalResults=results.length;
 
  if(anyFilter){
@@ -647,10 +719,14 @@ async function runScanner(){
  bar.appendChild(fill);
  card.appendChild(bar);
 
+ // نمایش دلایل واقعی انطباق نماد با فیلترها
+ card.appendChild(buildReasonsBox(x,filters));
+
  addRow(card,'قیمت پایانی/آخرین قیمت',numberText(x.price)+' ریال');
 
+ // netFlow از قبل به تومان تبدیل شده است؛ دوباره تقسیم بر ۱۰ نمی‌شود.
  addRow(card,'خالص پول حقیقی تخمینی',
- x.netFlow===null?'اطلاعات کافی نیست':(x.netFlow>=0?'+':'-')+moneyToman(Math.abs(x.netFlow)));
+ x.netFlow===null?'اطلاعات کافی نیست':(x.netFlow>=0?'+':'-')+numberText(Math.abs(x.netFlow))+' تومان');
 
  addRow(card,'قدرت خریدار به فروشنده',
  x.power===null?'اطلاعات کافی نیست':x.power.toFixed(2)+' برابر');
