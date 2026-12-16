@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
@@ -16,6 +17,7 @@ main{padding:14px}
 h3{color:#1769aa;margin-top:0}
 p{line-height:1.9}
 input{width:100%;padding:13px;border:1px solid #ccc;border-radius:8px;font-size:16px}
+input[type=checkbox],input[type=radio]{width:auto;accent-color:#1769aa;transform:scale(1.15);margin-left:8px}
 .search{width:100%;background:#1769aa;color:white}
 .info{background:#f1f6fb;padding:11px;border-radius:9px;margin-top:12px;line-height:2}
 .item{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid #e3eaf1;padding:9px 0}
@@ -30,109 +32,662 @@ input{width:100%;padding:13px;border:1px solid #ccc;border-radius:8px;font-size:
 .progress span{display:block;height:100%;background:#2686c9}
 .tag{display:inline-block;background:#eaf2fa;padding:4px 7px;border-radius:6px;margin:3px;font-size:12px}
 button:disabled{opacity:.55;cursor:wait}
+.filter-option{display:block;padding:9px;background:white;border-radius:8px;margin:7px 0;border:1px solid #e0e8f0}
+.filter-option label{display:flex;align-items:center;font-weight:bold;cursor:pointer}
+.filter-setting{margin-top:12px}
+.filter-setting label{display:block;font-size:13px;margin-bottom:5px}
+.filter-setting input{background:white}
+.mode-option{display:block;padding:8px}
 </style>
 </head>
 <body>
-<header><h2>همراه بورس</h2><div>دستیار بررسی بازار سرمایه</div></header>
+
+<header>
+<h2>همراه بورس</h2>
+<div>دستیار بررسی بازار سرمایه</div>
+</header>
+
 <nav>
 <button class="active" onclick="showPage('home',this)">خانه</button>
 <button onclick="showPage('scanner',this)">اسکنر بازار</button>
 <button onclick="showPage('analysis',this)">تحلیل نماد</button>
 <button onclick="showPage('alerts',this)">هشدارها</button>
 </nav>
+
 <main id="content"></main>
+
 <script>
 const API='https://cdn.tsetmc.com/api/';
+
 function showPage(page,btn){
  document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
  if(btn)btn.classList.add('active');
+
  const c=document.getElementById('content');
- if(page==='home')c.innerHTML='<div class="card"><h3>به همراه بورس خوش آمدید</h3><p>سامانه بررسی و تحلیل بازار بورس تهران</p><p>اتصال آزمایشی به TSETMC</p><p class="note">برای استفاده از اسکنر، اینترنت و دسترسی مرورگر به سرویس TSETMC لازم است.</p></div>';
- if(page==='scanner')c.innerHTML=`<div class="card"><h3>اسکنر ۵۰ نماد بازار</h3><p>بررسی اولیه سهام عادی بورس و فرابورس بر اساس داده‌های دیده‌بان و حقیقی/حقوقی.</p><button class="search" id="scanButton" onclick="runScanner()">شروع اسکن بازار</button><div id="scanStatus" class="status"></div><div id="scanResults"></div><p class="note">فیلتر اولیه نوع ورقه بر اساس فیلدهای دیده‌بان TSETMC است و هنوز برای تمام نمادها اعتبارسنجی نشده است. خالص پول حقیقی این بخش تخمینی است؛ امتیازها سیگنال قطعی خرید یا فروش نیستند.</p></div>`;
- if(page==='analysis')c.innerHTML=`<div class="card"><h3>تحلیل و اطلاعات معاملاتی</h3><input id="symbol" value="فولاد" placeholder="نام نماد مثل فولاد"><br><br><button class="search" onclick="searchSymbol()">جست‌وجو و دریافت اطلاعات</button><div id="status" class="status"></div><div id="result"></div></div>`;
- if(page==='alerts')c.innerHTML='<div class="card"><h3>هشدارها</h3><p>در این نسخه هشدار خودکار یا اعلان پس‌زمینه فعال نیست.</p></div>';
+
+ if(page==='home'){
+ c.innerHTML='<div class="card"><h3>به همراه بورس خوش آمدید</h3><p>سامانه بررسی و تحلیل بازار بورس تهران</p><p>اتصال آزمایشی به TSETMC</p><p class="note">برای استفاده از اسکنر، اینترنت و دسترسی مرورگر به سرویس TSETMC لازم است.</p></div>';
+ }
+
+ if(page==='scanner'){
+ c.innerHTML=`
+ <div class="card">
+ <h3>اسکنر هوشمند بازار</h3>
+ <p>فیلترهای اختصاصی خودت را انتخاب کن.</p>
+
+ <div class="info">
+ <h3>نحوه ترکیب فیلترها</h3>
+ <div class="mode-option">
+ <label><input type="radio" name="filterMode" value="AND" checked>
+ تمام شروط برقرار باشند (AND)</label>
+ </div>
+ <div class="mode-option">
+ <label><input type="radio" name="filterMode" value="OR">
+ حداقل یک شرط برقرار باشد (OR)</label>
+ </div>
+ </div>
+
+ <div class="info">
+ <h3>فیلترهای مستقل بازار</h3>
+
+ <div class="filter-option">
+ <label><input type="checkbox" id="fSuspicious">
+ حجم مشکوک</label>
+ </div>
+
+ <div class="filter-option">
+ <label><input type="checkbox" id="fMoneyIn">
+ ورود پول حقیقی</label>
+ </div>
+
+ <div class="filter-option">
+ <label><input type="checkbox" id="fMoneyOut">
+ خروج پول حقیقی</label>
+ </div>
+
+ <div class="filter-option">
+ <label><input type="checkbox" id="fVolume">
+ نسبت حجم به میانگین ۲۰ روزه</label>
+ </div>
+
+ <div class="filter-option">
+ <label><input type="checkbox" id="fPower">
+ قدرت خرید حقیقی</label>
+ </div>
+ </div>
+
+ <div class="info">
+ <h3>تنظیم آستانه فیلترها</h3>
+
+ <div class="filter-setting">
+ <label>حداقل نسبت حجم مشکوک</label>
+ <input type="number" id="suspiciousThreshold" value="2" min="0.1" step="0.1">
+ </div>
+
+ <div class="filter-setting">
+ <label>حداقل ورود یا خروج پول (میلیارد تومان)</label>
+ <input type="number" id="moneyThreshold" value="1" min="0" step="0.5">
+ </div>
+
+ <div class="filter-setting">
+ <label>حداقل نسبت حجم به میانگین ۲۰ روزه</label>
+ <input type="number" id="volumeThreshold" value="1.5" min="0.1" step="0.1">
+ </div>
+
+ <div class="filter-setting">
+ <label>حداقل قدرت خرید حقیقی</label>
+ <input type="number" id="powerThreshold" value="1.5" min="0.1" step="0.1">
+ </div>
+ </div>
+
+ <button class="search" id="scanButton" onclick="runScanner()">اجرای فیلتر و اسکن بازار</button>
+
+ <div id="scanStatus" class="status"></div>
+ <div id="scanResults"></div>
+
+ <p class="note">اطلاعات از TSETMC دریافت می‌شود. نتایج فیلتر جایگزین بررسی بنیادی و تکنیکال نیستند.</p>
+ </div>`;
+ }
+
+ if(page==='analysis'){
+ c.innerHTML=`<div class="card"><h3>تحلیل و اطلاعات معاملاتی</h3><input id="symbol" value="فولاد" placeholder="نام نماد مثل فولاد"><br><br><button class="search" onclick="searchSymbol()">جست‌وجو و دریافت اطلاعات</button><div id="status" class="status"></div><div id="result"></div></div>`;
+ }
+
+ if(page==='alerts'){
+ c.innerHTML='<div class="card"><h3>هشدارها</h3><p>در این نسخه هشدار خودکار یا اعلان پس‌زمینه فعال نیست.</p></div>';
+ }
 }
-function numberText(value){if(value===null||value===undefined||value===''||!Number.isFinite(Number(value)))return 'اطلاعات کافی نیست';return Number(value).toLocaleString('en-US',{maximumFractionDigits:2});}
-function positiveValue(a,b){const x=Number(a);if(Number.isFinite(x)&&x>0)return x;const y=Number(b);return Number.isFinite(y)&&y>0?y:null;}
-function addRow(parent,label,value){const row=document.createElement('div');row.className='item';const a=document.createElement('span'),b=document.createElement('span');a.textContent=label;b.textContent=value;row.append(a,b);parent.appendChild(row);}
-function calculateRSI(v,p=14){if(v.length<=p)return null;let g=0,l=0;for(let i=v.length-p;i<v.length;i++){let d=v[i]-v[i-1];if(d>0)g+=d;else l-=d;}let ag=g/p,al=l/p;if(!al)return ag?100:50;return 100-100/(1+ag/al);}
-function calculateMA(v,p=20){if(v.length<p)return null;return v.slice(-p).reduce((a,b)=>a+b,0)/p;}
-function calculateEMA(v,p){if(v.length<p)return [];let k=2/(p+1),cur=v.slice(0,p).reduce((a,b)=>a+b,0)/p,out=Array(p-1).fill(null);out.push(cur);for(let i=p;i<v.length;i++){cur=v[i]*k+cur*(1-k);out.push(cur);}return out;}
-function calculateMACD(v){let a=calculateEMA(v,12),b=calculateEMA(v,26),m=[];for(let i=0;i<v.length;i++)if(a[i]!=null&&b[i]!=null)m.push(a[i]-b[i]);if(m.length<9)return {macd:null,signal:null,histogram:null};let s=calculateEMA(m,9),x=m.at(-1),y=s.at(-1);return {macd:x,signal:y,histogram:x-y};}
-function calculateMFI(h,p=14){if(h.length<=p)return null;let f=[];for(let i=1;i<h.length;i++){let x=h[i],z=h[i-1],hi=+x.priceMax,lo=+x.priceMin,cl=+x.pClosing,vol=+x.qTotTran5J,pt=(hi+lo+cl)/3,prev=(+z.priceMax+ +z.priceMin+ +z.pClosing)/3;if(![hi,lo,cl,vol,prev].every(Number.isFinite)||hi<=0||lo<=0||cl<=0||vol<=0)continue;let flow=pt*vol;f.push({pos:pt>prev?flow:0,neg:pt<prev?flow:0});}if(f.length<p)return null;let a=f.slice(-p),pos=a.reduce((s,x)=>s+x.pos,0),neg=a.reduce((s,x)=>s+x.neg,0);return neg?100-100/(1+pos/neg):(pos?100:50);}
-function formatDate(d){let s=String(d);if(!/^\d{8}$/.test(s))return s;let date=new Date(Date.UTC(+s.slice(0,4),+s.slice(4,6)-1,+s.slice(6,8)));try{return new Intl.DateTimeFormat('fa-IR-u-ca-persian-nu-latn',{year:'numeric',month:'2-digit',day:'2-digit',timeZone:'UTC'}).format(date).replaceAll('-','/');}catch(e){return s;}}
-function moneyToman(v){return numberText(Number(v)/10)+' تومان';}
-function buildMoneyFlowBox(records){
- const box=document.createElement('div');box.className='info';let h=document.createElement('h3');h.textContent='ورود و خروج پول حقیقی';box.appendChild(h);
- if(!records.length){addRow(box,'وضعیت','اطلاعات حقیقی و حقوقی دریافت نشد');return box;}
- let x=records.at(-1),buy=+x.buy_I_Value||0,sell=+x.sell_I_Value||0,net=buy-sell,bc=+x.buy_I_Count||0,sc=+x.sell_I_Count||0,ab=bc?buy/bc:null,as=sc?sell/sc:null,power=ab&&as?ab/as:null;
- addRow(box,'تاریخ معاملات',formatDate(x.recDate));addRow(box,net>=0?'ورود پول حقیقی':'خروج پول حقیقی',moneyToman(Math.abs(net)));addRow(box,'ارزش خرید حقیقی',moneyToman(buy));addRow(box,'ارزش فروش حقیقی',moneyToman(sell));addRow(box,'تعداد خریداران حقیقی',numberText(bc));addRow(box,'تعداد فروشندگان حقیقی',numberText(sc));addRow(box,'سرانه خرید حقیقی',ab?moneyToman(ab):'اطلاعات کافی نیست');addRow(box,'سرانه فروش حقیقی',as?moneyToman(as):'اطلاعات کافی نیست');addRow(box,'قدرت خریدار به فروشنده',power?power.toFixed(2)+' برابر':'اطلاعات کافی نیست');addRow(box,'وضعیت قدرت معاملات',power>1.1?'قدرت بیشتر خریداران حقیقی':power<.9?'قدرت بیشتر فروشندگان حقیقی':'تعادل نسبی');let t=document.createElement('h3');t.textContent='۱۰ روز اخیر؛ خالص پول حقیقی';box.appendChild(t);records.slice(-10).reverse().forEach(r=>{let n=(+r.buy_I_Value||0)-(+r.sell_I_Value||0);addRow(box,formatDate(r.recDate),(n>=0?'+':'-')+moneyToman(Math.abs(n)));});return box;
+
+function numberText(value){
+ if(value===null||value===undefined||value===''||!Number.isFinite(Number(value)))return 'اطلاعات کافی نیست';
+ return Number(value).toLocaleString('en-US',{maximumFractionDigits:2});
 }
-async function getJSON(url){let r=await fetch(url);if(!r.ok)throw Error('خطای دریافت اطلاعات از TSETMC');return r.json();}
-async function searchSymbol(){
- let s=document.getElementById('symbol').value.trim(),status=document.getElementById('status'),result=document.getElementById('result');if(!s){status.textContent='نام نماد را وارد کن.';return;}status.textContent='در حال جست‌وجوی نماد...';result.innerHTML='';
+
+function positiveValue(a,b){
+ const x=Number(a);
+ if(Number.isFinite(x)&&x>0)return x;
+ const y=Number(b);
+ return Number.isFinite(y)&&y>0?y:null;
+}
+
+function addRow(parent,label,value){
+ const row=document.createElement('div');
+ row.className='item';
+ const a=document.createElement('span'),b=document.createElement('span');
+ a.textContent=label;
+ b.textContent=value;
+ row.append(a,b);
+ parent.appendChild(row);
+}
+
+function calculateRSI(v,p=14){
+ if(v.length<=p)return null;
+ let g=0,l=0;
+ for(let i=v.length-p;i<v.length;i++){
+ let d=v[i]-v[i-1];
+ if(d>0)g+=d;else l-=d;
+ }
+ let ag=g/p,al=l/p;
+ if(!al)return ag?100:50;
+ return 100-100/(1+ag/al);
+}
+
+function calculateMA(v,p=20){
+ if(v.length<p)return null;
+ return v.slice(-p).reduce((a,b)=>a+b,0)/p;
+}
+
+function calculateEMA(v,p){
+ if(v.length<p)return [];
+ let k=2/(p+1);
+ let cur=v.slice(0,p).reduce((a,b)=>a+b,0)/p;
+ let out=Array(p-1).fill(null);
+ out.push(cur);
+ for(let i=p;i<v.length;i++){
+ cur=v[i]*k+cur*(1-k);
+ out.push(cur);
+ }
+ return out;
+}
+
+function calculateMACD(v){
+ let a=calculateEMA(v,12),b=calculateEMA(v,26),m=[];
+ for(let i=0;i<v.length;i++)
+ if(a[i]!=null&&b[i]!=null)m.push(a[i]-b[i]);
+ if(m.length<9)return {macd:null,signal:null,histogram:null};
+ let s=calculateEMA(m,9),x=m.at(-1),y=s.at(-1);
+ return {macd:x,signal:y,histogram:x-y};
+}
+
+function calculateMFI(h,p=14){
+ if(h.length<=p)return null;
+ let f=[];
+ for(let i=1;i<h.length;i++){
+ let x=h[i],z=h[i-1];
+ let hi=+x.priceMax,lo=+x.priceMin,cl=+x.pClosing,vol=+x.qTotTran5J;
+ let pt=(hi+lo+cl)/3;
+ let prev=(+z.priceMax+ +z.priceMin+ +z.pClosing)/3;
+ if(![hi,lo,cl,vol,prev].every(Number.isFinite)||hi<=0||lo<=0||cl<=0||vol<=0)continue;
+ let flow=pt*vol;
+ f.push({pos:pt>prev?flow:0,neg:pt<prev?flow:0});
+ }
+ if(f.length<p)return null;
+ let a=f.slice(-p);
+ let pos=a.reduce((s,x)=>s+x.pos,0),neg=a.reduce((s,x)=>s+x.neg,0);
+ return neg?100-100/(1+pos/neg):(pos?100:50);
+}
+
+function formatDate(d){
+ let s=String(d);
+ if(!/^\d{8}$/.test(s))return s;
+ let date=new Date(Date.UTC(+s.slice(0,4),+s.slice(4,6)-1,+s.slice(6,8)));
  try{
- let sd=await getJSON(API+'Instrument/GetInstrumentSearch/'+encodeURIComponent(s)),list=sd.instrumentSearch||[],item=list.find(x=>(x.lVal18AFC||'').trim()===s)||list[0];if(!item)throw Error('نمادی پیدا نشد.');
- let box=document.createElement('div');box.className='info';let h=document.createElement('h3');h.textContent='مشخصات نماد';box.appendChild(h);addRow(box,'نماد',item.lVal18AFC);addRow(box,'نام شرکت',item.lVal30);addRow(box,'شناسه نماد',item.insCode);result.appendChild(box);
- status.textContent='در حال دریافت قیمت و تاریخچه...';let [pd,hd]=await Promise.all([getJSON(API+'ClosingPrice/GetClosingPriceInfo/'+item.insCode),getJSON(API+'ClosingPrice/GetClosingPriceDailyList/'+item.insCode+'/100')]);let p=pd.closingPriceInfo||{},hist=(hd.closingPriceDaily||[]).filter(x=>x.dEven&&+x.pClosing>0).sort((a,b)=>+a.dEven-+b.dEven);if(!hist.length)throw Error('تاریخچه قیمت خالی است.');let last=hist.at(-1);
- let prices=document.createElement('div');prices.className='info';h=document.createElement('h3');h.textContent='اطلاعات معاملات';prices.appendChild(h);[['آخرین قیمت',positiveValue(p.pDrCotVal,last.pDrCotVal)+' ریال'],['قیمت پایانی',positiveValue(p.pClosing,last.pClosing)+' ریال'],['اولین قیمت',positiveValue(p.priceFirst,last.priceFirst)+' ریال'],['کمترین قیمت',positiveValue(p.priceMin,last.priceMin)+' ریال'],['بیشترین قیمت',positiveValue(p.priceMax,last.priceMax)+' ریال'],['تعداد معاملات',numberText(positiveValue(p.zTotTran,last.zTotTran))],['حجم معاملات',numberText(positiveValue(p.qTotTran5J,last.qTotTran5J))],['ارزش معاملات',numberText(positiveValue(p.qTotCap,last.qTotCap))+' ریال']].forEach(x=>addRow(prices,x[0],x[1]));result.appendChild(prices);
- let closes=hist.map(x=>+x.pClosing),vols=hist.map(x=>+x.qTotTran5J||0),today=vols.at(-1),prev=vols.slice(-21,-1),avg=prev.length===20?prev.reduce((a,b)=>a+b,0)/20:null,ratio=avg?today/avg:null,rs=calculateRSI(closes),ma=calculateMA(closes),macd=calculateMACD(closes),mfi=calculateMFI(hist),hb=document.createElement('div');hb.className='info';h=document.createElement('h3');h.textContent='تاریخچه و تحلیل تکنیکال';hb.appendChild(h);
- [['تعداد روزهای تاریخی',hist.length],['RSI (14)',rs===null?'اطلاعات کافی نیست':rs.toFixed(2)],['میانگین متحرک ۲۰ روزه',ma===null?'اطلاعات کافی نیست':numberText(ma)+' ریال'],['MACD (12,26)',macd.macd===null?'اطلاعات کافی نیست':macd.macd.toFixed(2)],['Signal (9)',macd.signal===null?'اطلاعات کافی نیست':macd.signal.toFixed(2)],['Histogram',macd.histogram===null?'اطلاعات کافی نیست':macd.histogram.toFixed(2)],['MFI (14)',mfi===null?'اطلاعات کافی نیست':mfi.toFixed(2)],['حجم امروز',numberText(today)],['میانگین حجم ۲۰ روز قبل',avg===null?'اطلاعات کافی نیست':numberText(avg)],['نسبت حجم به میانگین',ratio===null?'اطلاعات کافی نیست':ratio.toFixed(2)+' برابر'],['وضعیت حجم معاملات',ratio===null?'اطلاعات کافی نیست':ratio>=2?'حجم مشکوک':ratio>=1.5?'حجم قابل توجه':'حجم عادی'],['آخرین تاریخ تاریخچه',formatDate(last.dEven)]].forEach(x=>addRow(hb,x[0],x[1]));let ht=document.createElement('h3');ht.textContent='۱۰ قیمت پایانی آخر';hb.appendChild(ht);hist.slice(-10).reverse().forEach(x=>addRow(hb,formatDate(x.dEven),numberText(x.pClosing)+' ریال'));result.appendChild(hb);
- status.textContent='در حال دریافت اطلاعات حقیقی و حقوقی...';try{let cd=await getJSON(API+'ClientType/GetClientTypeHistory/'+item.insCode),records=(cd.clientType||[]).filter(x=>x.recDate).sort((a,b)=>+a.recDate-+b.recDate);result.appendChild(buildMoneyFlowBox(records));}catch(e){let f=document.createElement('div');f.className='info';f.textContent='دریافت اطلاعات حقیقی و حقوقی در این نوبت ناموفق بود.';result.appendChild(f);}
- let note=document.createElement('p');note.className='note';note.textContent='منبع: TSETMC. تاریخ‌ها شمسی هستند. این نسخه آزمایشی است و سیگنال قطعی خرید و فروش ارائه نمی‌کند.';result.appendChild(note);status.textContent='اطلاعات نماد دریافت شد.';
- }catch(e){status.textContent='دریافت اطلاعات کامل نشد: '+e.message+'؛ ممکن است سرویس موقتاً در دسترس نباشد.';}
+ return new Intl.DateTimeFormat('fa-IR-u-ca-persian-nu-latn',{year:'numeric',month:'2-digit',day:'2-digit',timeZone:'UTC'}).format(date).replaceAll('-','/');
+ }catch(e){return s;}
 }
+
+function moneyToman(v){
+ return numberText(Number(v)/10)+' تومان';
+}
+
+function buildMoneyFlowBox(records){
+ const box=document.createElement('div');
+ box.className='info';
+ let h=document.createElement('h3');
+ h.textContent='ورود و خروج پول حقیقی';
+ box.appendChild(h);
+
+ if(!records.length){
+ addRow(box,'وضعیت','اطلاعات حقیقی و حقوقی دریافت نشد');
+ return box;
+ }
+
+ let x=records.at(-1);
+ let buy=+x.buy_I_Value||0,sell=+x.sell_I_Value||0;
+ let net=buy-sell,bc=+x.buy_I_Count||0,sc=+x.sell_I_Count||0;
+ let ab=bc?buy/bc:null,as=sc?sell/sc:null;
+ let power=ab&&as?ab/as:null;
+
+ addRow(box,'تاریخ معاملات',formatDate(x.recDate));
+ addRow(box,net>=0?'ورود پول حقیقی':'خروج پول حقیقی',moneyToman(Math.abs(net)));
+ addRow(box,'ارزش خرید حقیقی',moneyToman(buy));
+ addRow(box,'ارزش فروش حقیقی',moneyToman(sell));
+ addRow(box,'تعداد خریداران حقیقی',numberText(bc));
+ addRow(box,'تعداد فروشندگان حقیقی',numberText(sc));
+ addRow(box,'سرانه خرید حقیقی',ab?moneyToman(ab):'اطلاعات کافی نیست');
+ addRow(box,'سرانه فروش حقیقی',as?moneyToman(as):'اطلاعات کافی نیست');
+ addRow(box,'قدرت خریدار به فروشنده',power?power.toFixed(2)+' برابر':'اطلاعات کافی نیست');
+ addRow(box,'وضعیت قدرت معاملات',power>1.1?'قدرت بیشتر خریداران حقیقی':power<.9?'قدرت بیشتر فروشندگان حقیقی':'تعادل نسبی');
+
+ let t=document.createElement('h3');
+ t.textContent='۱۰ روز اخیر؛ خالص پول حقیقی';
+ box.appendChild(t);
+
+ records.slice(-10).reverse().forEach(r=>{
+ let n=(+r.buy_I_Value||0)-(+r.sell_I_Value||0);
+ addRow(box,formatDate(r.recDate),(n>=0?'+':'-')+moneyToman(Math.abs(n)));
+ });
+ return box;
+}
+
+async function getJSON(url){
+ let r=await fetch(url);
+ if(!r.ok)throw Error('خطای دریافت اطلاعات از TSETMC');
+ return r.json();
+}
+
+async function searchSymbol(){
+ let s=document.getElementById('symbol').value.trim();
+ let status=document.getElementById('status');
+ let result=document.getElementById('result');
+
+ if(!s){status.textContent='نام نماد را وارد کن.';return;}
+ status.textContent='در حال جست‌وجوی نماد...';
+ result.innerHTML='';
+
+ try{
+ let sd=await getJSON(API+'Instrument/GetInstrumentSearch/'+encodeURIComponent(s));
+ let list=sd.instrumentSearch||[];
+ let item=list.find(x=>(x.lVal18AFC||'').trim()===s)||list[0];
+ if(!item)throw Error('نمادی پیدا نشد.');
+
+ let box=document.createElement('div');
+ box.className='info';
+ let h=document.createElement('h3');
+ h.textContent='مشخصات نماد';
+ box.appendChild(h);
+ addRow(box,'نماد',item.lVal18AFC);
+ addRow(box,'نام شرکت',item.lVal30);
+ addRow(box,'شناسه نماد',item.insCode);
+ result.appendChild(box);
+
+ status.textContent='در حال دریافت قیمت و تاریخچه...';
+
+ let [pd,hd]=await Promise.all([
+ getJSON(API+'ClosingPrice/GetClosingPriceInfo/'+item.insCode),
+ getJSON(API+'ClosingPrice/GetClosingPriceDailyList/'+item.insCode+'/100')
+ ]);
+
+ let p=pd.closingPriceInfo||{};
+ let hist=(hd.closingPriceDaily||[]).filter(x=>x.dEven&&+x.pClosing>0).sort((a,b)=>+a.dEven-+b.dEven);
+ if(!hist.length)throw Error('تاریخچه قیمت خالی است.');
+
+ let last=hist.at(-1);
+ let prices=document.createElement('div');
+ prices.className='info';
+ h=document.createElement('h3');
+ h.textContent='اطلاعات معاملات';
+ prices.appendChild(h);
+
+ [
+ ['آخرین قیمت',positiveValue(p.pDrCotVal,last.pDrCotVal)+' ریال'],
+ ['قیمت پایانی',positiveValue(p.pClosing,last.pClosing)+' ریال'],
+ ['اولین قیمت',positiveValue(p.priceFirst,last.priceFirst)+' ریال'],
+ ['کمترین قیمت',positiveValue(p.priceMin,last.priceMin)+' ریال'],
+ ['بیشترین قیمت',positiveValue(p.priceMax,last.priceMax)+' ریال'],
+ ['تعداد معاملات',numberText(positiveValue(p.zTotTran,last.zTotTran))],
+ ['حجم معاملات',numberText(positiveValue(p.qTotTran5J,last.qTotTran5J))],
+ ['ارزش معاملات',numberText(positiveValue(p.qTotCap,last.qTotCap))+' ریال']
+ ].forEach(x=>addRow(prices,x[0],x[1]));
+
+ result.appendChild(prices);
+
+ let closes=hist.map(x=>+x.pClosing);
+ let vols=hist.map(x=>+x.qTotTran5J||0);
+ let today=vols.at(-1),prev=vols.slice(-21,-1);
+ let avg=prev.length===20?prev.reduce((a,b)=>a+b,0)/20:null;
+ let ratio=avg?today/avg:null;
+ let rs=calculateRSI(closes),ma=calculateMA(closes);
+ let macd=calculateMACD(closes),mfi=calculateMFI(hist);
+ let hb=document.createElement('div');
+ hb.className='info';
+ h=document.createElement('h3');
+ h.textContent='تاریخچه و تحلیل تکنیکال';
+ hb.appendChild(h);
+
+ [
+ ['تعداد روزهای تاریخی',hist.length],
+ ['RSI (14)',rs===null?'اطلاعات کافی نیست':rs.toFixed(2)],
+ ['میانگین متحرک ۲۰ روزه',ma===null?'اطلاعات کافی نیست':numberText(ma)+' ریال'],
+ ['MACD (12,26)',macd.macd===null?'اطلاعات کافی نیست':macd.macd.toFixed(2)],
+ ['Signal (9)',macd.signal===null?'اطلاعات کافی نیست':macd.signal.toFixed(2)],
+ ['Histogram',macd.histogram===null?'اطلاعات کافی نیست':macd.histogram.toFixed(2)],
+ ['MFI (14)',mfi===null?'اطلاعات کافی نیست':mfi.toFixed(2)],
+ ['حجم امروز',numberText(today)],
+ ['میانگین حجم ۲۰ روز قبل',avg===null?'اطلاعات کافی نیست':numberText(avg)],
+ ['نسبت حجم به میانگین',ratio===null?'اطلاعات کافی نیست':ratio.toFixed(2)+' برابر'],
+ ['وضعیت حجم معاملات',ratio===null?'اطلاعات کافی نیست':ratio>=2?'حجم مشکوک':ratio>=1.5?'حجم قابل توجه':'حجم عادی'],
+ ['آخرین تاریخ تاریخچه',formatDate(last.dEven)]
+ ].forEach(x=>addRow(hb,x[0],x[1]));
+
+ let ht=document.createElement('h3');
+ ht.textContent='۱۰ قیمت پایانی آخر';
+ hb.appendChild(ht);
+ hist.slice(-10).reverse().forEach(x=>addRow(hb,formatDate(x.dEven),numberText(x.pClosing)+' ریال'));
+ result.appendChild(hb);
+
+ status.textContent='در حال دریافت اطلاعات حقیقی و حقوقی...';
+
+ try{
+ let cd=await getJSON(API+'ClientType/GetClientTypeHistory/'+item.insCode);
+ let records=(cd.clientType||[]).filter(x=>x.recDate).sort((a,b)=>+a.recDate-+b.recDate);
+ result.appendChild(buildMoneyFlowBox(records));
+ }catch(e){
+ let f=document.createElement('div');
+ f.className='info';
+ f.textContent='دریافت اطلاعات حقیقی و حقوقی در این نوبت ناموفق بود.';
+ result.appendChild(f);
+ }
+
+ let note=document.createElement('p');
+ note.className='note';
+ note.textContent='منبع: TSETMC. تاریخ‌ها شمسی هستند. این نسخه آزمایشی است و سیگنال قطعی خرید و فروش ارائه نمی‌کند.';
+ result.appendChild(note);
+ status.textContent='اطلاعات نماد دریافت شد.';
+
+ }catch(e){
+ status.textContent='دریافت اطلاعات کامل نشد: '+e.message+'؛ ممکن است سرویس موقتاً در دسترس نباشد.';
+ }
+}
+
 function scoreStock(x){
- let score=0,notes=[];let net=x.netFlow,price=x.price,ratio=x.volumeRatio,power=x.power,rsi=x.rsi,mfi=x.mfi,ma=x.ma;
- if(net!==null){if(net>0){score+=Math.min(25,10+15*Math.min(1,net/(Math.max(x.turnover/10,1)*.08)));notes.push('ورود پول حقیقی تخمینی');}else notes.push('خروج پول حقیقی تخمینی');}
- if(power!==null){if(power>=1.5)score+=20;else if(power>=1.2)score+=15;else if(power>1)score+=10;else if(power>=.9)score+=5;}
- if(ratio!==null){if(ratio>=2)score+=20;else if(ratio>=1.5)score+=14;else if(ratio>=1.2)score+=7;}
- if(rsi!==null){if(rsi>=50&&rsi<=68)score+=15;else if(rsi>68&&rsi<=75)score+=8;else if(rsi>=40&&rsi<50)score+=6;}
- if(mfi!==null){if(mfi>=50&&mfi<=80)score+=10;else if(mfi>80)score+=4;else if(mfi>=40)score+=4;}
- if(ma!==null&&price>ma)score+=10;else if(ma!==null&&price>ma*.98)score+=5;
+ let score=0,notes=[];
+ let net=x.netFlow,price=x.price,ratio=x.volumeRatio;
+ let power=x.power,rsi=x.rsi,mfi=x.mfi,ma=x.ma;
+
+ if(net!==null){
+ if(net>0){
+ score+=Math.min(25,10+15*Math.min(1,net/(Math.max(x.turnover/10,1)*.08)));
+ notes.push('ورود پول حقیقی تخمینی');
+ }else notes.push('خروج پول حقیقی تخمینی');
+ }
+
+ if(power!==null){
+ if(power>=1.5)score+=20;
+ else if(power>=1.2)score+=15;
+ else if(power>1)score+=10;
+ else if(power>=.9)score+=5;
+ }
+
+ if(ratio!==null){
+ if(ratio>=2)score+=20;
+ else if(ratio>=1.5)score+=14;
+ else if(ratio>=1.2)score+=7;
+ }
+
+ if(rsi!==null){
+ if(rsi>=50&&rsi<=68)score+=15;
+ else if(rsi>68&&rsi<=75)score+=8;
+ else if(rsi>=40&&rsi<50)score+=6;
+ }
+
+ if(mfi!==null){
+ if(mfi>=50&&mfi<=80)score+=10;
+ else if(mfi>80)score+=4;
+ else if(mfi>=40)score+=4;
+ }
+
+ if(ma!==null&&price>ma)score+=10;
+ else if(ma!==null&&price>ma*.98)score+=5;
+
  return {score:Math.min(100,Math.round(score)),notes};
 }
-async function runScanner(){
- const btn=document.getElementById('scanButton'),status=document.getElementById('scanStatus'),out=document.getElementById('scanResults');btn.disabled=true;out.innerHTML='';status.textContent='در حال دریافت دیده‌بان بازار و اطلاعات حقیقی/حقوقی...';
- try{
- const [mw,ct]=await Promise.all([getJSON(API+'ClosingPrice/GetMarketWatch?market=0&industrialGroup=&paperTypes%5B0%5D=1&paperTypes%5B1%5D=2&paperTypes%5B2%5D=3&paperTypes%5B3%5D=4&paperTypes%5B4%5D=5&paperTypes%5B5%5D=6&paperTypes%5B6%5D=7&paperTypes%5B7%5D=8&paperTypes%5B8%5D=9&showTraded=false&withBestLimits=true&hEven=0&RefID=0'),getJSON(API+'ClientType/GetClientTypeAll')]);
- const all=mw.marketwatch||[],clients=ct.clientTypeAllDto||[];
- // فیلتر اولیه بر اساس yVal و flow؛ نیازمند اعتبارسنجی بیشتر برای همه گروه‌های بازار
- let candidates=all.filter(x=>x.insCode&&[1,2].includes(+x.flow)&&+x.yVal===300&&(+x.qtc>0||+x.qTotCap>0));
- candidates.sort((a,b)=>(+b.qtc||+b.qTotCap||0)-(+a.qtc||+a.qTotCap||0));candidates=candidates.slice(0,50);
- if(!candidates.length)throw Error('با فیلتر اولیه نمادی پیدا نشد؛ ساختار داده دیده‌بان باید دوباره بررسی شود.');
- let cmap=new Map(clients.map(x=>[String(x.insCode),x])),results=[];
- status.textContent='۵۰ نماد انتخاب شد؛ در حال دریافت تاریخچه و محاسبه شاخص‌ها...';
- for(let i=0;i<candidates.length;i+=5){
-  let batch=candidates.slice(i,i+5);
-  let rows=await Promise.all(batch.map(async q=>{
-   try{
-    let [hd]=await Promise.all([getJSON(API+'ClosingPrice/GetClosingPriceDailyList/'+q.insCode+'/30')]);
-    let hist=(hd.closingPriceDaily||[]).filter(z=>z.dEven&&+z.pClosing>0).sort((a,b)=>+a.dEven-+b.dEven);
-    if(hist.length<20)return null;
-    let last=hist.at(-1),price=positiveValue(q.pDrCotVal,positiveValue(q.pcl,positiveValue(q.pdv,positiveValue(last.pDrCotVal,last.pClosing))));
-    if(!price)return null;
-    let vols=hist.map(z=>+z.qTotTran5J||0),closes=hist.map(z=>+z.pClosing),prior=vols.slice(-21,-1),avg=prior.length===20?prior.reduce((a,b)=>a+b,0)/20:null,ratio=avg?vols.at(-1)/avg:null;
-    let c=cmap.get(String(q.insCode)),buy=c?+c.buy_I_Volume||0:0,sell=c?+c.sell_I_Volume||0:0,bc=c?+c.buy_CountI||0:0,sc=c?+c.sell_CountI||0:0;
-    let power=bc>0&&sc>0&&sell>0?(buy/bc)/(sell/sc):null,net=c?(buy-sell)*price/10:null;
-    let x={symbol:q.lva||q.lVal18AFC||'نامشخص',company:q.lvc||'',price,turnover:+q.qtc||+q.qTotCap||0,netFlow:net,power,volumeRatio:ratio,rsi:calculateRSI(closes),mfi:calculateMFI(hist),ma:calculateMA(closes),date:formatDate(last.dEven)};
-    let scored=scoreStock(x);return {...x,...scored};
-   }catch(e){return null;}
-  }));
-  results.push(...rows.filter(Boolean));status.textContent='بررسی '+Math.min(i+5,candidates.length)+' از '+candidates.length+' نماد؛ نتیجه معتبر '+results.length;
- }
- results.sort((a,b)=>b.score-a.score);
- if(!results.length)throw Error('داده کافی برای محاسبه هیچ‌یک از نمادها دریافت نشد.');
- status.textContent='اسکن تمام شد؛ '+results.length+' نماد از '+candidates.length+' نماد بررسی شدند.';
- results.forEach((x,i)=>{
-  let card=document.createElement('div');card.className='resultCard';
-  let title=document.createElement('div');title.innerHTML='<span class="rank">#'+(i+1)+' '+escapeHTML(x.symbol)+'</span> <span class="tag">امتیاز '+x.score+' از ۱۰۰</span>';card.appendChild(title);
-  let bar=document.createElement('div');bar.className='progress';let fill=document.createElement('span');fill.style.width=x.score+'%';bar.appendChild(fill);card.appendChild(bar);
-  addRow(card,'قیمت پایانی/آخرین قیمت',numberText(x.price)+' ریال');addRow(card,'خالص پول حقیقی تخمینی',x.netFlow===null?'اطلاعات کافی نیست':(x.netFlow>=0?'+':'-')+moneyToman(Math.abs(x.netFlow)));addRow(card,'قدرت خریدار به فروشنده',x.power===null?'اطلاعات کافی نیست':x.power.toFixed(2)+' برابر');addRow(card,'نسبت حجم به میانگین ۲۰ روز',x.volumeRatio===null?'اطلاعات کافی نیست':x.volumeRatio.toFixed(2)+' برابر');addRow(card,'RSI / MFI',((x.rsi===null?'—':x.rsi.toFixed(1))+' / '+(x.mfi===null?'—':x.mfi.toFixed(1))));addRow(card,'تاریخ آخرین داده',x.date);let b=document.createElement('button');b.className='search';b.textContent='تحلیل کامل '+x.symbol;b.onclick=()=>{showPage('analysis',document.querySelectorAll('nav button')[2]);document.getElementById('symbol').value=x.symbol;searchSymbol();};card.appendChild(b);out.appendChild(card);
- });
- }catch(e){status.textContent='اسکن کامل نشد: '+e.message+'؛ ممکن است محدودیت دسترسی یا تغییر ساختار API رخ داده باشد.';}finally{btn.disabled=false;}
+
+// خواندن تنظیمات فیلترها
+function getFilterSettings(){
+ const checked=id=>document.getElementById(id)?.checked||false;
+ const value=(id,def)=>{
+ let v=Number(document.getElementById(id)?.value);
+ return Number.isFinite(v)&&v>=0?v:def;
+ };
+
+ return {
+ mode:document.querySelector('input[name="filterMode"]:checked')?.value||'AND',
+ suspicious:checked('fSuspicious'),
+ moneyIn:checked('fMoneyIn'),
+ moneyOut:checked('fMoneyOut'),
+ volume:checked('fVolume'),
+ power:checked('fPower'),
+ suspiciousThreshold:value('suspiciousThreshold',2),
+ moneyThreshold:value('moneyThreshold',1),
+ volumeThreshold:value('volumeThreshold',1.5),
+ powerThreshold:value('powerThreshold',1.5)
+ };
 }
-function escapeHTML(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+
+// بررسی انطباق هر نماد با فیلترهای انتخابی
+function applyStockFilters(x,f){
+ let conditions=[];
+
+ if(f.suspicious){
+ conditions.push(
+ x.volumeRatio!==null&&x.volumeRatio>=f.suspiciousThreshold
+ );
+ }
+
+ if(f.moneyIn){
+ conditions.push(
+ x.netFlow!==null&&x.netFlow>0&&x.netFlow/1e9>=f.moneyThreshold
+ );
+ }
+
+ if(f.moneyOut){
+ conditions.push(
+ x.netFlow!==null&&x.netFlow<0&&Math.abs(x.netFlow)/1e9>=f.moneyThreshold
+ );
+ }
+
+ if(f.volume){
+ conditions.push(
+ x.volumeRatio!==null&&x.volumeRatio>=f.volumeThreshold
+ );
+ }
+
+ if(f.power){
+ conditions.push(
+ x.power!==null&&x.power>=f.powerThreshold
+ );
+ }
+
+ if(!conditions.length)return true;
+
+ return f.mode==='AND'
+ ?conditions.every(Boolean)
+ :conditions.some(Boolean);
+}
+
+async function runScanner(){
+ const btn=document.getElementById('scanButton');
+ const status=document.getElementById('scanStatus');
+ const out=document.getElementById('scanResults');
+
+ const filters=getFilterSettings();
+
+ const anyFilter=
+ filters.suspicious||filters.moneyIn||filters.moneyOut||
+ filters.volume||filters.power;
+
+ btn.disabled=true;
+ out.innerHTML='';
+ status.textContent='در حال دریافت دیده‌بان بازار و اطلاعات حقیقی/حقوقی...';
+
+ try{
+ const [mw,ct]=await Promise.all([
+ getJSON(API+'ClosingPrice/GetMarketWatch?market=0&industrialGroup=&paperTypes%5B0%5D=1&paperTypes%5B1%5D=2&paperTypes%5B2%5D=3&paperTypes%5B3%5D=4&paperTypes%5B4%5D=5&paperTypes%5B5%5D=6&paperTypes%5B6%5D=7&paperTypes%5B7%5D=8&paperTypes%5B8%5D=9&showTraded=false&withBestLimits=true&hEven=0&RefID=0'),
+ getJSON(API+'ClientType/GetClientTypeAll')
+ ]);
+
+ const all=mw.marketwatch||[];
+ const clients=ct.clientTypeAllDto||[];
+
+ let candidates=all.filter(x=>
+ x.insCode&&[1,2].includes(+x.flow)&&+x.yVal===300&&(+x.qtc>0||+x.qTotCap>0)
+ );
+
+ candidates.sort((a,b)=>(+b.qtc||+b.qTotCap||0)-(+a.qtc||+a.qTotCap||0));
+ candidates=candidates.slice(0,50);
+
+ if(!candidates.length)
+ throw Error('با فیلتر اولیه نمادی پیدا نشد؛ ساختار داده دیده‌بان باید دوباره بررسی شود.');
+
+ let cmap=new Map(clients.map(x=>[String(x.insCode),x]));
+ let results=[];
+
+ status.textContent='۵۰ نماد انتخاب شد؛ در حال دریافت تاریخچه و محاسبه شاخص‌ها...';
+
+ for(let i=0;i<candidates.length;i+=5){
+ let batch=candidates.slice(i,i+5);
+
+ let rows=await Promise.all(batch.map(async q=>{
+ try{
+ let hd=await getJSON(API+'ClosingPrice/GetClosingPriceDailyList/'+q.insCode+'/30');
+
+ let hist=(hd.closingPriceDaily||[]).filter(z=>z.dEven&&+z.pClosing>0).sort((a,b)=>+a.dEven-+b.dEven);
+ if(hist.length<20)return null;
+
+ let last=hist.at(-1);
+ let price=positiveValue(q.pDrCotVal,positiveValue(q.pcl,positiveValue(q.pdv,positiveValue(last.pDrCotVal,last.pClosing))));
+ if(!price)return null;
+
+ let vols=hist.map(z=>+z.qTotTran5J||0);
+ let closes=hist.map(z=>+z.pClosing);
+ let prior=vols.slice(-21,-1);
+ let avg=prior.length===20?prior.reduce((a,b)=>a+b,0)/20:null;
+ let ratio=avg?vols.at(-1)/avg:null;
+
+ let c=cmap.get(String(q.insCode));
+ let buy=c?+c.buy_I_Volume||0:0;
+ let sell=c?+c.sell_I_Volume||0:0;
+ let bc=c?+c.buy_CountI||0:0;
+ let sc=c?+c.sell_CountI||0:0;
+
+ let power=bc>0&&sc>0&&sell>0?(buy/bc)/(sell/sc):null;
+ let net=c?(buy-sell)*price/10:null;
+
+ let x={
+ symbol:q.lva||q.lVal18AFC||'نامشخص',
+ company:q.lvc||'',
+ price,
+ turnover:+q.qtc||+q.qTotCap||0,
+ netFlow:net,
+ power,
+ volumeRatio:ratio,
+ rsi:calculateRSI(closes),
+ mfi:calculateMFI(hist),
+ ma:calculateMA(closes),
+ date:formatDate(last.dEven)
+ };
+
+ let scored=scoreStock(x);
+ return {...x,...scored};
+
+ }catch(e){
+ return null;
+ }
+ }));
+
+ results.push(...rows.filter(Boolean));
+
+ status.textContent='بررسی '+Math.min(i+5,candidates.length)+' از '+candidates.length+' نماد؛ نتیجه معتبر '+results.length;
+ }
+
+ if(!results.length)
+ throw Error('داده کافی برای محاسبه هیچ‌یک از نمادها دریافت نشد.');
+
+ // اعمال فیلترهای انتخابی
+ let totalResults=results.length;
+
+ if(anyFilter){
+ results=results.filter(x=>applyStockFilters(x,filters));
+ }
+
+ results.sort((a,b)=>b.score-a.score);
+
+ status.textContent=
+ 'اسکن تمام شد؛ '+results.length+' نماد از '+totalResults+
+ ' نماد معتبر با فیلترهای انتخابی منطبق شدند.';
+
+ if(!results.length){
+ out.innerHTML='<div class="info">هیچ نمادی با شرایط انتخاب‌شده مطابقت نداشت. آستانه‌ها یا نوع ترکیب فیلترها را تغییر بده.</div>';
+ return;
+ }
+
+ results.forEach((x,i)=>{
+ let card=document.createElement('div');
+ card.className='resultCard';
+
+ let title=document.createElement('div');
+ title.innerHTML='<span class="rank">#'+(i+1)+' '+escapeHTML(x.symbol)+'</span> <span class="tag">امتیاز '+x.score+' از ۱۰۰</span>';
+ card.appendChild(title);
+
+ let bar=document.createElement('div');
+ bar.className='progress';
+ let fill=document.createElement('span');
+ fill.style.width=x.score+'%';
+ bar.appendChild(fill);
+ card.appendChild(bar);
+
+ addRow(card,'قیمت پایانی/آخرین قیمت',numberText(x.price)+' ریال');
+
+ addRow(card,'خالص پول حقیقی تخمینی',
+ x.netFlow===null?'اطلاعات کافی نیست':(x.netFlow>=0?'+':'-')+moneyToman(Math.abs(x.netFlow)));
+
+ addRow(card,'قدرت خریدار به فروشنده',
+ x.power===null?'اطلاعات کافی نیست':x.power.toFixed(2)+' برابر');
+
+ addRow(card,'نسبت حجم به میانگین ۲۰ روز',
+ x.volumeRatio===null?'اطلاعات کافی نیست':x.volumeRatio.toFixed(2)+' برابر');
+
+ addRow(card,'RSI / MFI',
+ ((x.rsi===null?'—':x.rsi.toFixed(1))+' / '+(x.mfi===null?'—':x.mfi.toFixed(1))));
+
+ addRow(card,'تاریخ آخرین داده',x.date);
+
+ let b=document.createElement('button');
+ b.className='search';
+ b.textContent='تحلیل کامل '+x.symbol;
+
+ b.onclick=()=>{
+ showPage('analysis',document.querySelectorAll('nav button')[2]);
+ document.getElementById('symbol').value=x.symbol;
+ searchSymbol();
+ };
+
+ card.appendChild(b);
+ out.appendChild(card);
+ });
+
+ }catch(e){
+ status.textContent='اسکن کامل نشد: '+e.message+'؛ ممکن است محدودیت دسترسی یا تغییر ساختار API رخ داده باشد.';
+ }finally{
+ btn.disabled=false;
+ }
+}
+
+function escapeHTML(s){
+ return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
 showPage('home',document.querySelector('nav button'));
 </script>
 </body>
