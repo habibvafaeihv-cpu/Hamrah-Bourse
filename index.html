@@ -180,20 +180,21 @@ addRow(prices,'ارزش معاملات',numberText(p.qTotCap)+' ریال');
 
 result.appendChild(prices);
 
-// دریافت تاریخچه قیمت
+// دریافت تاریخچه کامل قیمت و حجم از TSETMC
 status.textContent='در حال دریافت تاریخچه قیمت...';
 
-const historyUrl='https://cdn.tsetmc.com/api/ClosingPrice/GetInstrumentCalendar/'+item.insCode;
+const historyUrl='https://cdn.tsetmc.com/api/ClosingPrice/GetClosingPriceDailyList/'+item.insCode+'/30';
 const historyResponse=await fetch(historyUrl);
 
 if(!historyResponse.ok) throw new Error('دریافت تاریخچه قیمت ناموفق بود.');
 
 const historyData=await historyResponse.json();
-const history=historyData.instrumentCalendar||[];
+const history=historyData.closingPriceDaily||[];
 
 const validHistory=history
 .filter(x=>x.dEven && Number.isFinite(Number(x.pClosing)) && Number(x.pClosing)>0)
 .sort((a,b)=>Number(a.dEven)-Number(b.dEven));
+
 
 if(validHistory.length===0) throw new Error('تاریخچه قیمت خالی است.');
 
