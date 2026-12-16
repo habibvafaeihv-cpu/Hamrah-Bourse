@@ -74,6 +74,13 @@ const n=Number(value);
 return Number.isFinite(n)?n.toLocaleString('en-US'):'ثبت نشده';
 }
 
+function positiveValue(primary,fallback){
+const a=Number(primary);
+if(Number.isFinite(a)&&a>0)return a;
+const b=Number(fallback);
+return Number.isFinite(b)&&b>0?b:null;
+}
+
 function addRow(parent,label,value){
 const row=document.createElement('div');
 row.className='item';
@@ -85,35 +92,94 @@ row.append(a,b);
 parent.appendChild(row);
 }
 
-// محاسبه RSI با میانگین ساده تغییرات ۱۴ روزه
 function calculateRSI(closes,period=14){
-if(closes.length<=period) return null;
-
+if(closes.length<=period)return null;
 let gains=0,losses=0;
 for(let i=closes.length-period;i<closes.length;i++){
 const change=closes[i]-closes[i-1];
-if(change>0) gains+=change;
+if(change>0)gains+=change;
 else losses+=Math.abs(change);
 }
-
 const avgGain=gains/period;
 const avgLoss=losses/period;
-
-if(avgLoss===0) return avgGain===0?50:100;
-
+if(avgLoss===0)return avgGain===0?50:100;
 const rs=avgGain/avgLoss;
 return 100-(100/(1+rs));
 }
 
 function calculateMA(values,period=20){
-if(values.length<period) return null;
+if(values.length<period)return null;
 const last=values.slice(-period);
 return last.reduce((sum,v)=>sum+v,0)/period;
 }
 
+function calculateEMA(values,period){
+if(values.length<period)return [];
+const k=2/(period+1);
+let current=values.slice(0,period).reduce((a,b)=>a+b,0)/period;
+const output=Array(period-1).fill(null);
+output.push(current);
+for(let i=period;i<values.length;i++){
+current=values[i]*k+current*(1-k);
+output.push(current);
+}
+return output;
+}
+
+function calculateMACD(closes){
+const ema12=calculateEMA(closes,12);
+const ema26=calculateEMA(closes,26);
+const macdSeries=[];
+for(let i=0;i<closes.length;i++){
+if(ema12[i]!==null&&ema26[i]!==null){
+macdSeries.push(ema12[i]-ema26[i]);
+}
+}
+if(macdSeries.length<9)return {macd:null,signal:null,histogram:null};
+const signalSeries=calculateEMA(macdSeries,9);
+const macd=macdSeries[macdSeries.length-1];
+const signal=signalSeries[signalSeries.length-1];
+return {macd,signal,histogram:macd-signal};
+}
+
+function calculateMFI(history,period=14){
+if(history.length<=period)return null;
+const flows=[];
+for(let i=1;i<history.length;i++){
+const current=history[i];
+const previous=history[i-1];
+const high=Number(current.priceMax);
+const low=Number(current.priceMin);
+const close=Number(current.pClosing);
+const volume=Number(current.qTotTran5J);
+const prevHigh=Number(previous.priceMax);
+const prevLow=Number(previous.priceMin);
+const prevClose=Number(previous.pClosing);
+
+if(![high,low,close,volume,prevHigh,prevLow,prevClose].every(Number.isFinite))continue;
+if(high<=0||low<=0||close<=0||volume<=0)continue;
+
+const typical=(high+low+close)/3;
+const previousTypical=(prevHigh+prevLow+prevClose)/3;
+const moneyFlow=typical*volume;
+
+flows.push({
+positive:typical>previousTypical?moneyFlow:0,
+negative:typical<previousTypical?moneyFlow:0
+});
+}
+if(flows.length<period)return null;
+const recent=flows.slice(-period);
+const positive=recent.reduce((s,x)=>s+x.positive,0);
+const negative=recent.reduce((s,x)=>s+x.negative,0);
+if(negative===0)return positive===0?50:100;
+const ratio=positive/negative;
+return 100-(100/(1+ratio));
+}
+
 function formatDate(d){
 const s=String(d);
-if(s.length!==8) return s;
+if(s.length!==8)return s;
 return s.slice(0,4)+'/'+s.slice(4,6)+'/'+s.slice(6,8);
 }
 
@@ -133,20 +199,18 @@ result.innerHTML='';
 try{
 const searchUrl='https://cdn.tsetmc.com/api/Instrument/GetInstrumentSearch/'+encodeURIComponent(s);
 const searchResponse=await fetch(searchUrl);
-if(!searchResponse.ok) throw new Error('خطا در جست‌وجوی نماد');
+if(!searchResponse.ok)throw new Error('خطا در جست‌وجوی نماد');
 
 const searchData=await searchResponse.json();
 const list=searchData.instrumentSearch||[];
 const item=list.find(x=>(x.lVal18AFC||'').trim()===s)||list[0];
-
-if(!item) throw new Error('نمادی پیدا نشد.');
+if(!item)throw new Error('نمادی پیدا نشد.');
 
 const box=document.createElement('div');
 box.className='info';
 const heading=document.createElement('h3');
 heading.textContent='مشخصات نماد';
 box.appendChild(heading);
-
 addRow(box,'نماد',item.lVal18AFC);
 addRow(box,'نام شرکت',item.lVal30);
 addRow(box,'شناسه نماد',item.insCode);
@@ -156,12 +220,26 @@ status.textContent='در حال دریافت اطلاعات معاملات...';
 
 const priceUrl='https://cdn.tsetmc.com/api/ClosingPrice/GetClosingPriceInfo/'+item.insCode;
 const priceResponse=await fetch(priceUrl);
-if(!priceResponse.ok) throw new Error('اطلاعات معاملات دریافت نشد.');
-
+if(!priceResponse.ok)throw new Error('اطلاعات معاملات دریافت نشد.');
 const priceData=await priceResponse.json();
-const p=priceData.closingPriceInfo;
+const p=priceData.closingPriceInfo||{};
 
-if(!p) throw new Error('اطلاعات قیمت در پاسخ وجود ندارد.');
+status.textContent='در حال دریافت تاریخچه ۱۰۰ روزه...';
+
+const historyUrl='https://cdn.tsetmc.com/api/ClosingPrice/GetClosingPriceDailyList/'+item.insCode+'/100';
+const historyResponse=await fetch(historyUrl);
+if(!historyResponse.ok)throw new Error('دریافت تاریخچه قیمت ناموفق بود.');
+
+const historyData=await historyResponse.json();
+const history=historyData.closingPriceDaily||[];
+
+const validHistory=history
+.filter(x=>x.dEven&&Number(x.pClosing)>0)
+.sort((a,b)=>Number(a.dEven)-Number(b.dEven));
+
+if(validHistory.length===0)throw new Error('تاریخچه قیمت خالی است.');
+
+const last=validHistory[validHistory.length-1];
 
 const prices=document.createElement('div');
 prices.className='info';
@@ -169,41 +247,21 @@ const title=document.createElement('h3');
 title.textContent='اطلاعات معاملات';
 prices.appendChild(title);
 
-addRow(prices,'آخرین قیمت',numberText(p.pDrCotVal)+' ریال');
-addRow(prices,'قیمت پایانی',numberText(p.pClosing)+' ریال');
-addRow(prices,'اولین قیمت',numberText(p.priceFirst)+' ریال');
-addRow(prices,'کمترین قیمت',numberText(p.priceMin)+' ریال');
-addRow(prices,'بیشترین قیمت',numberText(p.priceMax)+' ریال');
-addRow(prices,'تعداد معاملات',numberText(p.zTotTran));
-addRow(prices,'حجم معاملات',numberText(p.qTotTran5J));
-addRow(prices,'ارزش معاملات',numberText(p.qTotCap)+' ریال');
-
+addRow(prices,'آخرین قیمت',numberText(positiveValue(p.pDrCotVal,last.pDrCotVal))+' ریال');
+addRow(prices,'قیمت پایانی',numberText(positiveValue(p.pClosing,last.pClosing))+' ریال');
+addRow(prices,'اولین قیمت',numberText(positiveValue(p.priceFirst,last.priceFirst))+' ریال');
+addRow(prices,'کمترین قیمت',numberText(positiveValue(p.priceMin,last.priceMin))+' ریال');
+addRow(prices,'بیشترین قیمت',numberText(positiveValue(p.priceMax,last.priceMax))+' ریال');
+addRow(prices,'تعداد معاملات',numberText(positiveValue(p.zTotTran,last.zTotTran)));
+addRow(prices,'حجم معاملات',numberText(positiveValue(p.qTotTran5J,last.qTotTran5J)));
+addRow(prices,'ارزش معاملات',numberText(positiveValue(p.qTotCap,last.qTotCap))+' ریال');
 result.appendChild(prices);
-
-// دریافت تاریخچه کامل قیمت و حجم از TSETMC
-status.textContent='در حال دریافت تاریخچه قیمت...';
-
-const historyUrl='https://cdn.tsetmc.com/api/ClosingPrice/GetClosingPriceDailyList/'+item.insCode+'/30';
-const historyResponse=await fetch(historyUrl);
-
-if(!historyResponse.ok) throw new Error('دریافت تاریخچه قیمت ناموفق بود.');
-
-const historyData=await historyResponse.json();
-const history=historyData.closingPriceDaily||[];
-
-const validHistory=history
-.filter(x=>x.dEven && Number.isFinite(Number(x.pClosing)) && Number(x.pClosing)>0)
-.sort((a,b)=>Number(a.dEven)-Number(b.dEven));
-
-
-if(validHistory.length===0) throw new Error('تاریخچه قیمت خالی است.');
 
 const closes=validHistory.map(x=>Number(x.pClosing));
 const volumes=validHistory.map(x=>Number(x.qTotTran5J)||0);
 
 const historyBox=document.createElement('div');
 historyBox.className='info';
-
 const historyTitle=document.createElement('h3');
 historyTitle.textContent='تاریخچه و تحلیل تکنیکال';
 historyBox.appendChild(historyTitle);
@@ -212,40 +270,18 @@ addRow(historyBox,'تعداد روزهای تاریخی',numberText(validHistory
 
 const rsi=calculateRSI(closes,14);
 const ma20=calculateMA(closes,20);
-  const ema=(values,period)=>{
-if(values.length<period) return null;
-const k=2/(period+1);
-let result=values.slice(0,period).reduce((a,b)=>a+b,0)/period;
-for(let i=period;i<values.length;i++){
-result=values[i]*k+result*(1-k);
-}
-return result;
-};
+const macdData=calculateMACD(closes);
+const mfi=calculateMFI(validHistory,14);
 
-const ema12=ema(closes,12);
-const ema26=ema(closes,26);
-const macd=ema12===null||ema26===null?null:ema12-ema26;
-const macdSeries=[];
-for(let i=0;i<closes.length;i++){
-const e12=ema(closes.slice(0,i+1),12);
-const e26=ema(closes.slice(0,i+1),26);
-if(e12!==null&&e26!==null){
-macdSeries.push(e12-e26);
-}
-}
-
-const signal=ema(macdSeries,9);
-const histogram=signal===null||macd===null?null:macd-signal;
 addRow(historyBox,'RSI (14)',rsi===null?'اطلاعات کافی نیست':rsi.toFixed(2));
 addRow(historyBox,'میانگین متحرک ۲۰ روزه',ma20===null?'اطلاعات کافی نیست':numberText(ma20.toFixed(2))+' ریال');
-addRow(historyBox,'MACD (12,26)',macd===null?'اطلاعات کافی نیست':macd.toFixed(2));
-addRow(historyBox,'Signal (9)',signal===null?'اطلاعات کافی نیست':signal.toFixed(2));
-addRow(historyBox,'Histogram',histogram===null?'اطلاعات کافی نیست':histogram.toFixed(2));
-const lastDate=validHistory[validHistory.length-1];
-addRow(historyBox,'آخرین تاریخ تاریخچه',formatDate(lastDate.dEven));
+addRow(historyBox,'MACD (12,26)',macdData.macd===null?'اطلاعات کافی نیست':macdData.macd.toFixed(2));
+addRow(historyBox,'Signal (9)',macdData.signal===null?'اطلاعات کافی نیست':macdData.signal.toFixed(2));
+addRow(historyBox,'Histogram',macdData.histogram===null?'اطلاعات کافی نیست':macdData.histogram.toFixed(2));
+addRow(historyBox,'MFI (14)',mfi===null?'اطلاعات کافی نیست':mfi.toFixed(2));
 
-const lastVolume=volumes[volumes.length-1];
-addRow(historyBox,'حجم آخرین روز تاریخچه',numberText(lastVolume));
+addRow(historyBox,'آخرین تاریخ تاریخچه',formatDate(last.dEven));
+addRow(historyBox,'حجم آخرین روز تاریخچه',numberText(last.qTotTran5J));
 
 const recent=document.createElement('h3');
 recent.textContent='۱۰ قیمت پایانی آخر';
@@ -259,7 +295,7 @@ result.appendChild(historyBox);
 
 const note=document.createElement('p');
 note.className='note';
-note.textContent='منبع: TSETMC. RSI با روش میانگین ساده محاسبه شده است. این نسخه آزمایشی است و هنوز تحلیل کامل یا سیگنال خرید و فروش ارائه نمی‌کند.';
+note.textContent='منبع: TSETMC. اطلاعات تاریخچه برای محاسبه اندیکاتورها استفاده می‌شود. در صورت ناقص بودن داده‌های سقف و کف، MFI نمایش داده نمی‌شود. این نسخه آزمایشی است و سیگنال قطعی خرید و فروش ارائه نمی‌کند.';
 result.appendChild(note);
 
 status.textContent='اطلاعات معاملات و تاریخچه دریافت شد.';
