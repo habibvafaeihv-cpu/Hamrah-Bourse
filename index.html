@@ -4,71 +4,159 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>بورسید | دستیار بازار سرمایه</title>
+<title>بورسید | دستیار هوشمند بازار سرمایه</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#f2f5fa;color:#172b4d;font-family:Tahoma,Arial}
-header{background:linear-gradient(125deg,#102d50,#1769aa);color:white;padding:22px 16px 25px}
-.brand{display:flex;align-items:center;justify-content:center;gap:11px}
-.logo{width:43px;height:43px;border-radius:14px;background:#fff;color:#1769aa;display:grid;place-items:center;font-size:27px;font-weight:900}
-header h2{margin:0;font-size:25px}
-header p{margin:7px 0 0;text-align:center;color:#dcecff;font-size:13px}
-nav{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:10px;background:white;position:sticky;top:0;z-index:5;box-shadow:0 2px 8px #0000000a}
-button{border:0;border-radius:10px;padding:12px 5px;background:#e9eff7;color:#164a77;font-weight:bold;cursor:pointer;font-family:inherit}
-button.active,.primary,.search{background:#1769aa;color:white}
-button:disabled{opacity:.55;cursor:wait}
-main{padding:13px;max-width:950px;margin:auto}
-.card{background:white;padding:15px;border-radius:15px;margin-bottom:13px;box-shadow:0 3px 13px #15395c0b}
-h3{color:#1769aa;margin:0 0 12px;font-size:16px}
+:root{
+ --blue:#07529a;--navy:#092e58;--green:#08a66a;
+ --bg:#edf3fc;--text:#142c4d;--muted:#71839a;
+ --border:#e1eaf5;--red:#d94350;
+}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Tahoma,Arial}
+button,input,select{font-family:inherit}
+header{
+ background:linear-gradient(135deg,#fff 0%,#e7f2ff 55%,#c9e2ff 100%);
+ padding:24px 15px 20px;position:relative;overflow:hidden;
+}
+header:before{
+ content:"";position:absolute;width:270px;height:270px;
+ background:radial-gradient(circle,#a8d7ff80,transparent 70%);
+ left:-80px;top:-100px
+}
+.brand{display:flex;align-items:center;justify-content:center;gap:12px;position:relative}
+.logo{
+ width:68px;height:68px;border-radius:20px;
+ background:linear-gradient(145deg,#073b78,#0876bd);
+ color:white;display:grid;place-items:center;
+ font-size:49px;font-weight:900;position:relative;
+ box-shadow:0 7px 17px #07529a38
+}
+.logo:after{content:"↗";position:absolute;color:#20d18b;font-size:30px;right:-5px;top:-10px;text-shadow:0 2px 3px #fff}
+.brand h2{margin:0;font-size:35px;color:#073d79;letter-spacing:-1px}
+header p{margin:9px 0 0;text-align:center;color:#244c75;font-size:13px;font-weight:bold}
+nav{
+ display:grid;grid-template-columns:repeat(4,1fr);gap:9px;
+ padding:12px 13px;background:var(--bg);
+ position:sticky;top:0;z-index:5
+}
+nav button{
+ border:1px solid #e1eaf5;border-radius:17px;padding:12px 4px;
+ background:white;color:#174878;font-weight:bold;cursor:pointer;
+ box-shadow:0 4px 12px #163c6410;min-height:75px
+}
+nav button .nav-icon{display:block;font-size:25px;margin-bottom:5px}
+nav button.active{background:linear-gradient(145deg,#e1f3ff,#b9e2ff);border-color:#75b9ed;color:#064c8b;box-shadow:0 4px 12px #1478bb22}
+main{padding:12px;max-width:950px;margin:auto}
+.card{
+ background:white;padding:15px;border-radius:18px;margin-bottom:13px;
+ border:1px solid #e7edf5;box-shadow:0 4px 15px #15395c0b
+}
+h3{color:var(--blue);margin:0 0 12px;font-size:16px}
 p{line-height:1.9}
-input,select{width:100%;padding:12px;border:1px solid #d5dfeb;border-radius:9px;font-size:15px;font-family:inherit;background:white;color:#172b4d}
-input[type=checkbox],input[type=radio]{width:auto;accent-color:#1769aa;transform:scale(1.12);margin-left:8px}
-.search{width:100%;margin-top:12px}
-.info{background:#f2f7fc;padding:12px;border-radius:11px;margin-top:12px;line-height:2}
+input,select{
+ width:100%;padding:12px;border:1px solid #d5dfeb;border-radius:10px;
+ font-size:14px;background:white;color:var(--text)
+}
+input[type=checkbox],input[type=radio]{
+ width:auto;accent-color:var(--blue);transform:scale(1.12);margin-left:8px
+}
+button{border:0;cursor:pointer}
+button:disabled{opacity:.55;cursor:wait}
+.search,.primary{background:linear-gradient(120deg,#07529a,#1688c8);color:white}
+.search{width:100%;margin-top:12px;padding:13px;border-radius:11px;font-weight:bold}
+.info{background:#f3f8fd;padding:12px;border-radius:12px;margin-top:12px;line-height:2}
 .item{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid #e3eaf1;padding:9px 0;font-size:13px}
 .item:last-child{border-bottom:0}
 .item span:last-child{font-weight:bold;direction:ltr;text-align:left;overflow-wrap:anywhere}
 .status{margin-top:12px;line-height:1.9;font-size:13px}
-.note{font-size:11px;color:#718096;line-height:1.9}
+.note{font-size:11px;color:var(--muted);line-height:1.9}
 .positive{color:#16834a}.negative{color:#c0392b}
-.resultCard{background:white;border:1px solid #dce5ef;border-radius:12px;padding:13px;margin:10px 0}
-.rank{font-size:17px;font-weight:bold;color:#1769aa}
+.resultCard{background:white;border:1px solid var(--border);border-radius:14px;padding:13px;margin:10px 0}
+.rank{font-size:17px;font-weight:bold;color:var(--blue)}
 .small{font-size:12px;color:#667}
 .progress{height:9px;background:#e5edf5;border-radius:9px;overflow:hidden;margin:9px 0}
-.progress span{display:block;height:100%;background:linear-gradient(90deg,#1769aa,#36a4dc);width:0;transition:width .2s}
+.progress span{display:block;height:100%;background:linear-gradient(90deg,#1769aa,#36c78a);width:0;transition:width .2s}
 .tag{display:inline-block;background:#eaf2fa;padding:4px 7px;border-radius:6px;margin:3px;font-size:11px}
-.filter-option{display:block;padding:9px;background:white;border-radius:8px;margin:7px 0;border:1px solid #e0e8f0}
+.filter-option{display:block;padding:9px;background:white;border-radius:9px;margin:7px 0;border:1px solid #e0e8f0}
 .filter-option label{display:flex;align-items:center;font-weight:bold;cursor:pointer;font-size:13px}
 .filter-setting{margin-top:12px}
 .filter-setting label{display:block;font-size:12px;margin-bottom:5px}
 .mode-option{display:block;padding:7px}
-.reason-box{background:#f4f8fc;border:1px solid #dce8f3;border-radius:9px;padding:10px;margin:12px 0}
-.reason-title{font-weight:bold;color:#1769aa;margin-bottom:7px;font-size:13px}
-.reason-tag{display:inline-block;background:#e2f2e9;color:#17683f;border:1px solid #c9e6d5;border-radius:6px;padding:6px 8px;margin:3px;font-size:11px;line-height:1.7}
-.reason-empty{font-size:12px;color:#777;line-height:1.8}
-.home-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.metric{background:linear-gradient(145deg,#f3f8fd,#e8f1fa);border:1px solid #e1ebf5;border-radius:12px;padding:12px 7px;text-align:center;min-width:0}
-.metric strong{display:block;font-size:12px;color:#1769aa;margin-bottom:8px}
-.metric span{font-size:12px;font-weight:bold;overflow-wrap:anywhere}
-.banner{background:linear-gradient(120deg,#12395f,#1876b7);color:white;border-radius:15px;padding:18px;margin:13px 0}
-.banner h3{color:white;font-size:18px;margin:0 0 7px}
-.banner p{font-size:12px;color:#e3f2ff;margin:0}
-.tools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:13px 0}
-.tool{background:#e8f1fa;border:1px solid #d8e6f4;border-radius:11px;text-align:center;padding:12px 3px;color:#145586;font-size:11px;font-weight:bold;cursor:pointer}
-.tool .symbol{font-size:20px;display:block;margin-bottom:7px}
+.home-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+.metric{
+ background:linear-gradient(155deg,#fff,#f0f7ff);
+ border:1px solid #dce9f7;border-radius:17px;padding:14px 8px;
+ text-align:center;min-width:0;box-shadow:0 4px 12px #15395c0a
+}
+.metric .metric-icon{font-size:28px;display:block;margin-bottom:8px}
+.metric strong{display:block;font-size:12px;color:#234c78;margin-bottom:9px}
+.metric span.value{font-size:15px;font-weight:bold;display:block;color:#19395e;overflow-wrap:anywhere}
+.metric small{display:block;font-size:10px;color:#8495a8;margin-top:8px}
+.metric .trend{height:25px;margin-top:8px;display:flex;align-items:end;justify-content:center;gap:3px}
+.metric .trend i{display:block;width:9%;border-radius:5px 5px 0 0;background:linear-gradient(#3acb92,#a7ebcf)}
+.metric:nth-child(2) .trend i{background:linear-gradient(#3a9de0,#b5ddf8)}
+.metric:nth-child(3) .trend i{background:linear-gradient(#26b77c,#b3e9d1)}
+.metric:nth-child(4) .trend i{background:linear-gradient(#9360db,#d8c6f4)}
+.hero{
+ position:relative;overflow:hidden;border-radius:19px;
+ margin:13px 0;background:linear-gradient(115deg,#07366c,#087cc0 65%,#0aaf82);
+ color:white;min-height:180px;padding:22px 18px;
+ display:flex;align-items:center;justify-content:space-between;
+ box-shadow:0 7px 18px #07529a25
+}
+.hero:before{
+ content:"";position:absolute;inset:0;
+ background:repeating-linear-gradient(90deg,transparent 0 25px,#ffffff0b 26px 28px);
+ opacity:.7
+}
+.hero-content{position:relative;z-index:1;max-width:70%}
+.hero h3{color:white;font-size:21px;line-height:1.8;margin:0 0 6px}
+.hero h3 em{font-style:normal;color:#37f0a1}
+.hero p{font-size:12px;color:#e0f2ff;margin:0 0 12px}
+.hero .hero-button{display:inline-block;background:#28e18b;color:#064a55;padding:9px 15px;border-radius:22px;font-size:12px;font-weight:bold}
+.bull{font-size:78px;position:relative;z-index:1;filter:drop-shadow(0 6px 5px #00254b66)}
+.hero-bars{position:absolute;bottom:0;left:0;right:0;height:65px;display:flex;align-items:end;gap:5px;opacity:.2}
+.hero-bars i{display:block;flex:1;background:#7de6ff;border-radius:4px 4px 0 0}
+.tools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:13px 0}
+.tool{
+ background:white;border:1px solid #e0eaf5;border-radius:17px;
+ text-align:center;padding:13px 4px;color:#174878;
+ font-size:12px;font-weight:bold;cursor:pointer;
+ box-shadow:0 4px 12px #15395c0c
+}
+.tool .symbol{font-size:30px;display:block;margin-bottom:7px}
 .section-title{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:17px 0 10px}
 .section-title h3{margin:0}
-.progress-details{display:flex;justify-content:space-between;gap:6px;font-size:11px;color:#60758a;flex-wrap:wrap}
-select{margin-top:6px}
-@media(max-width:380px){
+.section-title:before{content:"";width:5px;height:23px;border-radius:5px;background:var(--green);order:2}
+.section-title h3{order:1}
+.section-title .view-all{order:0;color:var(--blue);font-size:12px}
+.influential-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:0}
+.influential{
+ text-align:center;padding:12px 4px;border-left:1px solid #e2eaf3;min-width:0
+}
+.influential:last-child{border-left:0}
+.influential .symbol{font-size:28px;display:block;margin-bottom:8px}
+.influential strong{font-size:13px;display:block}
+.influential small{font-size:11px;color:var(--muted);display:block;margin-top:7px}
+.empty-market{background:#f3f8fd;padding:14px;border-radius:12px;text-align:center;color:#70839a;font-size:12px;line-height:2}
+@media(max-width:520px){
  main{padding:9px}
+ .home-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .metric{padding:13px 7px}
+ .hero{min-height:165px}
+ .hero h3{font-size:18px}
+ .bull{font-size:60px}
+ .influential-grid{grid-template-columns:repeat(2,1fr)}
+ .influential:nth-child(2){border-left:0}
+ .influential:nth-child(-n+2){border-bottom:1px solid #e2eaf3}
+}
+@media(max-width:380px){
+ nav{gap:5px;padding:8px}
+ nav button{font-size:11px;padding:9px 2px;min-height:68px}
  .tools{gap:5px}
  .tool{font-size:10px;padding:10px 2px}
- .metric{padding:10px 4px}
- .metric strong{font-size:10px}
- .metric span{font-size:11px}
- nav{gap:4px;padding:8px}
- nav button{font-size:11px;padding:11px 2px}
+ .hero-content{max-width:73%}
+ .bull{font-size:48px}
 }
 </style>
 </head>
@@ -79,14 +167,14 @@ select{margin-top:6px}
   <div class="logo">B</div>
   <h2>بورسید</h2>
  </div>
- <p>دستیار هوشمند بررسی بازار سرمایه</p>
+ <p>همراه هوشمند بازار سرمایه</p>
 </header>
 
 <nav>
- <button class="active" onclick="showPage('home',this)">خانه</button>
- <button onclick="showPage('scanner',this)">اسکنر</button>
- <button onclick="showPage('analysis',this)">تحلیل نماد</button>
- <button onclick="showPage('alerts',this)">هشدارها</button>
+ <button class="active" onclick="showPage('home',this)"><span class="nav-icon">⌂</span>خانه</button>
+ <button onclick="showPage('scanner',this)"><span class="nav-icon">⌁</span>اسکنر</button>
+ <button onclick="showPage('analysis',this)"><span class="nav-icon">▥</span>تحلیل</button>
+ <button onclick="showPage('alerts',this)"><span class="nav-icon">♧</span>هشدار</button>
 </nav>
 
 <main id="content"></main>
@@ -103,32 +191,59 @@ function showPage(page,btn){
 
  if(page==='home'){
  c.innerHTML=`
- <div class="card">
-  <h3>نمای کلی بازار</h3>
-  <div class="home-grid">
-   <div class="metric"><strong>شاخص کل بورس</strong><span>داده متصل نیست</span></div>
-   <div class="metric"><strong>شاخص فرابورس</strong><span>داده متصل نیست</span></div>
-   <div class="metric"><strong>ارزش معاملات</strong><span>داده متصل نیست</span></div>
+ <div class="hero">
+  <div class="hero-content">
+   <h3>سرمایه‌گذاری <em>هوشمند</em><br>با بورسید</h3>
+   <p>بازار را دقیق‌تر بشناس؛ هوشمندتر تصمیم بگیر.</p>
+   <span class="hero-button" onclick="goPage('scanner')">شروع اسکن بازار ←</span>
   </div>
-  <p class="note">برای نمایش این اطلاعات باید منبع معتبر و ساختار API مربوط به شاخص‌ها متصل و بررسی شود. در حال حاضر عدد ساختگی نمایش داده نمی‌شود.</p>
+  <div class="bull">🐂</div>
+  <div class="hero-bars">
+   <i style="height:25%"></i><i style="height:38%"></i><i style="height:32%"></i>
+   <i style="height:48%"></i><i style="height:60%"></i><i style="height:55%"></i>
+   <i style="height:75%"></i><i style="height:92%"></i>
+  </div>
  </div>
- <div class="banner">
-  <h3>بورسید؛ بازار را هوشمندتر دنبال کن</h3>
-  <p>ابزارهای بررسی بازار، شناسایی نمادها و تحلیل تکنیکال در یک محیط ساده.</p>
- </div>
+
  <div class="tools">
-  <div class="tool" onclick="goPage('scanner')"><span class="symbol">⌕</span>اسکنر بازار</div>
-  <div class="tool" onclick="goPage('analysis')"><span class="symbol">▤</span>تحلیل بنیادی</div>
+  <div class="tool" onclick="goPage('scanner')"><span class="symbol">⌁</span>اسکنر بازار</div>
+  <div class="tool" onclick="goPage('analysis')"><span class="symbol">▥</span>تحلیل بنیادی</div>
   <div class="tool" onclick="goPage('analysis')"><span class="symbol">⌁</span>تحلیل تکنیکال</div>
-  <div class="tool" onclick="goPage('alerts')"><span class="symbol">☆</span>واچ‌لیست</div>
+  <div class="tool" onclick="goPage('alerts')"><span class="symbol">♧</span>واچ‌لیست</div>
+ </div>
+
+ <div class="section-title"><h3>نمای کلی بازار</h3></div>
+ <div class="home-grid">
+  <div class="metric">
+   <span class="metric-icon">🏛️</span><strong>شاخص کل بورس</strong>
+   <span class="value">—</span><small>داده متصل نیست</small>
+   <div class="trend"><i style="height:35%"></i><i style="height:60%"></i><i style="height:45%"></i><i style="height:80%"></i><i style="height:100%"></i></div>
+  </div>
+  <div class="metric">
+   <span class="metric-icon">🟣</span><strong>شاخص کل فرابورس</strong>
+   <span class="value">—</span><small>داده متصل نیست</small>
+   <div class="trend"><i style="height:40%"></i><i style="height:55%"></i><i style="height:35%"></i><i style="height:75%"></i><i style="height:95%"></i></div>
+  </div>
+  <div class="metric">
+   <span class="metric-icon">📊</span><strong>حجم معاملات</strong>
+   <span class="value">—</span><small>داده متصل نیست</small>
+   <div class="trend"><i style="height:30%"></i><i style="height:55%"></i><i style="height:48%"></i><i style="height:78%"></i><i style="height:100%"></i></div>
+  </div>
+  <div class="metric">
+   <span class="metric-icon">🪙</span><strong>ارزش معاملات</strong>
+   <span class="value">—</span><small>داده متصل نیست</small>
+   <div class="trend"><i style="height:35%"></i><i style="height:70%"></i><i style="height:48%"></i><i style="height:78%"></i><i style="height:100%"></i></div>
+  </div>
+ </div>
+ <p class="note">اطلاعات شاخص‌ها و معاملات تا زمان اتصال منبع معتبر، به‌صورت عددی نمایش داده نمی‌شوند. نمودارهای تزئینی بالا داده بازار نیستند.</p>
+
+ <div class="card">
+  <div class="section-title"><h3>نمادهای تأثیرگذار بر شاخص</h3><span class="view-all">مشاهده همه ←</span></div>
+  <div class="empty-market">اطلاعات زنده نمادهای تأثیرگذار هنوز به منبع معتبر متصل نشده است.</div>
  </div>
  <div class="card">
-  <div class="section-title"><h3>نمادهای اثرگذار بر شاخص</h3></div>
-  <div class="info">اطلاعات زنده نمادهای اثرگذار هنوز به منبع معتبر متصل نشده است.</div>
- </div>
- <div class="card">
-  <h3>شروع کار با بورسید</h3>
-  <p>از اسکنر برای بررسی نمادهای دیده‌بان و از بخش تحلیل نماد برای مشاهده قیمت، تاریخچه، شاخص‌های تکنیکال و اطلاعات حقیقی و حقوقی استفاده کن.</p>
+  <h3>با بورسید هوشمندتر بازار را دنبال کن</h3>
+  <p class="note">از اسکنر برای شناسایی نمادها و از بخش تحلیل برای بررسی قیمت، تاریخچه، شاخص‌های تکنیکال و اطلاعات حقیقی و حقوقی استفاده کن.</p>
  </div>`;
  }
 
@@ -140,38 +255,38 @@ function showPage(page,btn){
 
   <div class="info">
    <h3>فیلتر صنعت</h3>
-   <select id="industryFilter">
+   <select id="industryFilter" onchange="applySavedScanFilters()">
     <option value="ALL">همه صنایع</option>
     <option value="UNKNOWN">صنعت نامشخص</option>
    </select>
-   <p class="note">صنایع از اطلاعات مشخصات نماد در TSETMC دریافت می‌شوند. در صورت ناموفق بودن دریافت اطلاعات صنعت، نماد در گروه صنعت نامشخص قرار می‌گیرد.</p>
+   <p class="note">پس از اولین اسکن، صنایع واقعی از مشخصات نمادها دریافت می‌شوند. با انتخاب هر صنعت، نتایج همان لحظه تغییر می‌کنند و نیازی به اسکن مجدد نیست.</p>
   </div>
 
   <div class="info">
    <h3>نحوه ترکیب فیلترهای کمی</h3>
-   <div class="mode-option"><label><input type="radio" name="filterMode" value="AND" checked>تمام شروط برقرار باشند (AND)</label></div>
-   <div class="mode-option"><label><input type="radio" name="filterMode" value="OR">حداقل یک شرط برقرار باشد (OR)</label></div>
+   <div class="mode-option"><label><input type="radio" name="filterMode" value="AND" checked onchange="applySavedScanFilters()">تمام شروط برقرار باشند (AND)</label></div>
+   <div class="mode-option"><label><input type="radio" name="filterMode" value="OR" onchange="applySavedScanFilters()">حداقل یک شرط برقرار باشد (OR)</label></div>
    <p class="note">فیلتر صنعت مستقل از این انتخاب عمل می‌کند.</p>
   </div>
 
   <div class="info">
    <h3>فیلترهای مستقل بازار</h3>
-   <div class="filter-option"><label><input type="checkbox" id="fSuspicious">حجم مشکوک</label></div>
-   <div class="filter-option"><label><input type="checkbox" id="fMoneyIn">ورود پول حقیقی</label></div>
-   <div class="filter-option"><label><input type="checkbox" id="fMoneyOut">خروج پول حقیقی</label></div>
-   <div class="filter-option"><label><input type="checkbox" id="fVolume">نسبت حجم به میانگین ۲۰ روزه</label></div>
-   <div class="filter-option"><label><input type="checkbox" id="fPower">قدرت خرید حقیقی</label></div>
+   <div class="filter-option"><label><input type="checkbox" id="fSuspicious" onchange="applySavedScanFilters()">حجم مشکوک</label></div>
+   <div class="filter-option"><label><input type="checkbox" id="fMoneyIn" onchange="applySavedScanFilters()">ورود پول حقیقی</label></div>
+   <div class="filter-option"><label><input type="checkbox" id="fMoneyOut" onchange="applySavedScanFilters()">خروج پول حقیقی</label></div>
+   <div class="filter-option"><label><input type="checkbox" id="fVolume" onchange="applySavedScanFilters()">نسبت حجم به میانگین ۲۰ روزه</label></div>
+   <div class="filter-option"><label><input type="checkbox" id="fPower" onchange="applySavedScanFilters()">قدرت خرید حقیقی</label></div>
   </div>
 
   <div class="info">
    <h3>تنظیم آستانه فیلترها</h3>
-   <div class="filter-setting"><label>حداقل نسبت حجم مشکوک</label><input type="number" id="suspiciousThreshold" value="2" min="0.1" step="0.1"></div>
-   <div class="filter-setting"><label>حداقل ورود یا خروج پول (میلیارد تومان)</label><input type="number" id="moneyThreshold" value="1" min="0" step="0.5"></div>
-   <div class="filter-setting"><label>حداقل نسبت حجم به میانگین ۲۰ روزه</label><input type="number" id="volumeThreshold" value="1.5" min="0.1" step="0.1"></div>
-   <div class="filter-setting"><label>حداقل قدرت خرید حقیقی</label><input type="number" id="powerThreshold" value="1.5" min="0.1" step="0.1"></div>
+   <div class="filter-setting"><label>حداقل نسبت حجم مشکوک</label><input type="number" id="suspiciousThreshold" value="2" min="0.1" step="0.1" oninput="applySavedScanFilters()"></div>
+   <div class="filter-setting"><label>حداقل ورود یا خروج پول (میلیارد تومان)</label><input type="number" id="moneyThreshold" value="1" min="0" step="0.5" oninput="applySavedScanFilters()"></div>
+   <div class="filter-setting"><label>حداقل نسبت حجم به میانگین ۲۰ روزه</label><input type="number" id="volumeThreshold" value="1.5" min="0.1" step="0.1" oninput="applySavedScanFilters()"></div>
+   <div class="filter-setting"><label>حداقل قدرت خرید حقیقی</label><input type="number" id="powerThreshold" value="1.5" min="0.1" step="0.1" oninput="applySavedScanFilters()"></div>
   </div>
 
-  <button class="search" id="scanButton" onclick="runScanner()">اجرای فیلتر و اسکن بازار</button>
+  <button class="search" id="scanButton" onclick="runScanner()">اجرای اسکن بازار</button>
   <div id="scanStatus" class="status"></div>
   <div id="scanProgress" style="display:none">
    <div class="progress"><span id="scanProgressBar"></span></div>
@@ -183,7 +298,7 @@ function showPage(page,btn){
   </div>
   <div id="scanResults"></div>
   <p class="note">پول حقیقی در اسکنر از اختلاف حجم خرید و فروش حقیقی ضربدر قیمت و تبدیل ریال به تومان تخمین زده می‌شود؛ این مقدار ممکن است با ارزش قطعی معاملات تفاوت داشته باشد.</p>
-  <p class="note">برای هر نماد، تاریخچه قیمت و مشخصات صنعت دریافت می‌شود. خطای دریافت صنعت به‌تنهایی باعث ناموفق محسوب شدن نماد نمی‌شود.</p>
+  <p class="note">خطای دریافت اطلاعات صنعت به‌تنهایی باعث ناموفق محسوب شدن نماد نمی‌شود.</p>
  </div>`;
  }
 
@@ -444,7 +559,7 @@ function buildReasonsBox(x,f){
  return box;
 }
 
-/* دریافت صنعت از API رسمی مشخصات نماد */
+/* دریافت صنعت از API مشخصات نماد */
 function getIndustryInfo(infoData){
  const instrument=infoData?.instrumentInfo||{};
  const sector=instrument.sector||instrument.Sector||{};
@@ -452,55 +567,37 @@ function getIndustryInfo(infoData){
  const name=sector.lSecVal??sector.LSecVal??'';
  const label=String(name).trim();
  const industryCode=code===null||code===undefined?'':String(code).trim();
-
  if(label){
   return {
    key:industryCode?'industry:'+industryCode:'name:'+label,
-   label:label,
-   code:industryCode,
-   known:true
+   label:label,code:industryCode,known:true
   };
  }
  return {key:'UNKNOWN',label:'نامشخص',code:'',known:false};
 }
 
-/* فهرست صنایع از نتیجه واقعی دریافت اطلاعات هر نماد ساخته می‌شود */
+/* فهرست صنایع واقعی */
 function populateIndustryFilter(results){
  const select=document.getElementById('industryFilter');
  if(!select)return;
-
  const previous=select.value;
  const groups=new Map();
-
  results.forEach(x=>{
   if(x.industryKey&&x.industryKey!=='UNKNOWN'&&x.industryLabel){
    groups.set(x.industryKey,x.industryLabel);
   }
  });
-
  select.innerHTML='';
  const all=document.createElement('option');
- all.value='ALL';all.textContent='همه صنایع';
- select.appendChild(all);
-
+ all.value='ALL';all.textContent='همه صنایع';select.appendChild(all);
  const unknown=document.createElement('option');
- unknown.value='UNKNOWN';unknown.textContent='صنعت نامشخص';
- select.appendChild(unknown);
-
- [...groups.entries()]
-  .sort((a,b)=>a[1].localeCompare(b[1],'fa'))
-  .forEach(([key,label])=>{
-   const op=document.createElement('option');
-   op.value=key;
-   op.textContent=label;
-   select.appendChild(op);
-  });
-
- if([...select.options].some(o=>o.value===previous)){
-  select.value=previous;
- }else{
-  select.value='ALL';
- }
+ unknown.value='UNKNOWN';unknown.textContent='صنعت نامشخص';select.appendChild(unknown);
+ [...groups.entries()].sort((a,b)=>a[1].localeCompare(b[1],'fa')).forEach(([key,label])=>{
+  const op=document.createElement('option');
+  op.value=key;op.textContent=label;select.appendChild(op);
+ });
+ if([...select.options].some(o=>o.value===previous))select.value=previous;
+ else select.value='ALL';
 }
 
 function updateScanProgress(done,total,success,fail){
@@ -527,7 +624,7 @@ function renderScanResults(results,filters){
   let title=document.createElement('div');
   title.innerHTML='<span class="rank">#'+(i+1)+' '+escapeHTML(x.symbol)+'</span> <span class="tag">امتیاز '+x.score+' از ۱۰۰</span>';
   card.appendChild(title);
-  if(x.industryLabel) {
+  if(x.industryLabel){
    let ind=document.createElement('span');ind.className='tag';ind.textContent=x.industryLabel;card.appendChild(ind);
   }
   let bar=document.createElement('div');bar.className='progress';
@@ -549,6 +646,27 @@ function renderScanResults(results,filters){
  });
 }
 
+/* اعمال فوری فیلترها روی نتایج ذخیره‌شده؛ بدون درخواست دوباره از API */
+function applySavedScanFilters(){
+ if(!lastScanResults.length)return;
+ const filters=getFilterSettings();
+ const selected=lastScanResults.filter(x=>{
+  const industryOK=
+   filters.industry==='ALL'||
+   (filters.industry==='UNKNOWN'
+    ?x.industryKey==='UNKNOWN'
+    :x.industryKey===filters.industry);
+  return industryOK&&applyStockFilters(x,filters);
+ });
+ selected.sort((a,b)=>b.score-a.score);
+ renderScanResults(selected,filters);
+ const status=document.getElementById('scanStatus');
+ if(status){
+  status.textContent='فیلترها اعمال شدند؛ از '+lastScanResults.length+
+   ' نماد پردازش‌شده، '+selected.length+' نماد با شرایط فعلی مطابقت دارند. برای تغییر فیلتر نیازی به اسکن مجدد نیست.';
+ }
+}
+
 async function runScanner(){
  const btn=document.getElementById('scanButton');
  const status=document.getElementById('scanStatus');
@@ -556,170 +674,90 @@ async function runScanner(){
  const progress=document.getElementById('scanProgress');
  const filters=getFilterSettings();
  const anyFilter=filters.suspicious||filters.moneyIn||filters.moneyOut||filters.volume||filters.power;
-
- btn.disabled=true;
- out.innerHTML='';
- progress.style.display='block';
+ btn.disabled=true;out.innerHTML='';progress.style.display='block';
  updateScanProgress(0,0,0,0);
  status.textContent='در حال دریافت دیده‌بان بازار و اطلاعات حقیقی/حقوقی...';
-
+ lastScanResults=[];
  try{
   const [mw,ct]=await Promise.all([
    getJSON(API+'ClosingPrice/GetMarketWatch?market=0&industrialGroup=&paperTypes%5B0%5D=1&paperTypes%5B1%5D=2&paperTypes%5B2%5D=3&paperTypes%5B3%5D=4&paperTypes%5B4%5D=5&paperTypes%5B5%5D=6&paperTypes%5B6%5D=7&paperTypes%5B7%5D=8&paperTypes%5B8%5D=9&showTraded=false&withBestLimits=true&hEven=0&RefID=0'),
    getJSON(API+'ClientType/GetClientTypeAll')
   ]);
-
   const all=mw.marketwatch||[];
   const clients=ct.clientTypeAllDto||[];
-
   let candidates=all.filter(x=>
    x.insCode&&[1,2].includes(+x.flow)&&+x.yVal===300&&(+x.qtc>0||+x.qTotCap>0)
   );
-
   candidates.sort((a,b)=>(+b.qtc||+b.qTotCap||0)-(+a.qtc||+a.qTotCap||0));
-
   if(!candidates.length)throw Error('با فیلتر اولیه نمادی پیدا نشد؛ ساختار دیده‌بان باید بررسی شود.');
-
   lastMarketData=candidates;
-
   let cmap=new Map(clients.map(x=>[String(x.insCode),x]));
   let results=[],success=0,fail=0,done=0,total=candidates.length;
-
   status.textContent='تعداد '+total+' نماد واجد شرایط دیده‌بان؛ شروع پردازش دسته‌ای...';
-
   const batchSize=5;
-
   for(let i=0;i<candidates.length;i+=batchSize){
    const batch=candidates.slice(i,i+batchSize);
-
    const rows=await Promise.all(batch.map(async q=>{
     try{
-     /* تاریخچه و اطلاعات صنعت هم‌زمان دریافت می‌شوند.
-        خطای اطلاعات صنعت نباید باعث حذف نماد شود. */
      const [hd,industryData]=await Promise.all([
       getJSON(API+'ClosingPrice/GetClosingPriceDailyList/'+q.insCode+'/30'),
       getJSON(API+'Instrument/GetInstrumentInfo/'+q.insCode).catch(()=>null)
      ]);
-
-     let hist=(hd.closingPriceDaily||[])
-      .filter(z=>z.dEven&&+z.pClosing>0)
-      .sort((a,b)=>+a.dEven-+b.dEven);
-
+     let hist=(hd.closingPriceDaily||[]).filter(z=>z.dEven&&+z.pClosing>0).sort((a,b)=>+a.dEven-+b.dEven);
      if(hist.length<20)throw Error('تاریخچه ناکافی');
-
      let last=hist.at(-1);
-
-     let price=positiveValue(
-      q.pDrCotVal,
-      positiveValue(q.pcl,positiveValue(q.pdv,positiveValue(last.pDrCotVal,last.pClosing)))
-     );
-
+     let price=positiveValue(q.pDrCotVal,positiveValue(q.pcl,positiveValue(q.pdv,positiveValue(last.pDrCotVal,last.pClosing))));
      if(!price)throw Error('قیمت نامعتبر');
-
-     let vols=hist.map(z=>+z.qTotTran5J||0);
-     let closes=hist.map(z=>+z.pClosing);
-
+     let vols=hist.map(z=>+z.qTotTran5J||0),closes=hist.map(z=>+z.pClosing);
      let prior=vols.slice(-21,-1);
      let avg=prior.length===20?prior.reduce((a,b)=>a+b,0)/20:null;
      let ratio=avg?vols.at(-1)/avg:null;
-
      let c=cmap.get(String(q.insCode));
-     let buy=c?+c.buy_I_Volume||0:0;
-     let sell=c?+c.sell_I_Volume||0:0;
-     let bc=c?+c.buy_CountI||0:0;
-     let sc=c?+c.sell_CountI||0:0;
-
+     let buy=c?+c.buy_I_Volume||0:0,sell=c?+c.sell_I_Volume||0:0;
+     let bc=c?+c.buy_CountI||0:0,sc=c?+c.sell_CountI||0:0;
      let power=bc>0&&sc>0&&sell>0?(buy/bc)/(sell/sc):null;
-
-     // تبدیل ارزش تقریبی ریالی به تومان
      let net=c?(buy-sell)*price/10:null;
-
      let industry=getIndustryInfo(industryData);
-
      let x={
       symbol:q.lva||q.lVal18AFC||'نامشخص',
-      company:q.lvc||q.lVal30||'',
-      price,
-      turnover:+q.qtc||+q.qTotCap||0,
-      netFlow:net,
-      power,
-      volumeRatio:ratio,
-      rsi:calculateRSI(closes),
-      mfi:calculateMFI(hist),
-      ma:calculateMA(closes),
-      date:formatDate(last.dEven),
-      industryKey:industry.key,
-      industryLabel:industry.label,
+      company:q.lvc||q.lVal30||'',price,
+      turnover:+q.qtc||+q.qTotCap||0,netFlow:net,power,
+      volumeRatio:ratio,rsi:calculateRSI(closes),mfi:calculateMFI(hist),
+      ma:calculateMA(closes),date:formatDate(last.dEven),
+      industryKey:industry.key,industryLabel:industry.label,
       industryCode:industry.code
      };
-
      return {...x,...scoreStock(x)};
-
-    }catch(e){
-     return null;
-    }
+    }catch(e){return null;}
    }));
-
    rows.forEach(x=>{
     done++;
-    if(x){
-     success++;
-     results.push(x);
-    }else{
-     fail++;
-    }
+    if(x){success++;results.push(x)}else{fail++}
    });
-
    updateScanProgress(done,total,success,fail);
    status.textContent='در حال بررسی نمادها؛ '+done+' از '+total+' نماد پردازش شد.';
-
    await wait(180);
   }
-
   if(!results.length)throw Error('هیچ نمادی با داده کافی دریافت نشد.');
-
   lastScanResults=results.slice();
-
-  /* حالا که اطلاعات صنعت نمادها دریافت شده،
-     فهرست صنایع واقعی ساخته می‌شود. */
   populateIndustryFilter(results);
-
   const industrySelect=document.getElementById('industryFilter');
   filters.industry=industrySelect?.value||'ALL';
-
   let selected=results.filter(x=>{
-   let industryOK=
-    filters.industry==='ALL'||
-    (filters.industry==='UNKNOWN'
-      ?x.industryKey==='UNKNOWN'
-      :x.industryKey===filters.industry);
-
+   let industryOK=filters.industry==='ALL'||
+    (filters.industry==='UNKNOWN'?x.industryKey==='UNKNOWN':x.industryKey===filters.industry);
    return industryOK&&(!anyFilter||applyStockFilters(x,filters));
   });
-
   selected.sort((a,b)=>b.score-a.score);
-
-  let knownIndustries=new Set(
-   results.filter(x=>x.industryKey!=='UNKNOWN').map(x=>x.industryKey)
-  ).size;
-
+  let knownIndustries=new Set(results.filter(x=>x.industryKey!=='UNKNOWN').map(x=>x.industryKey)).size;
   let unknownCount=results.filter(x=>x.industryKey==='UNKNOWN').length;
-
-  status.textContent=
-   'اسکن تمام شد؛ '+total+
-   ' نماد بررسی شد؛ موفق: '+success+
-   '؛ ناموفق: '+fail+
-   '؛ صنایع شناسایی‌شده: '+knownIndustries+
-   '؛ صنعت نامشخص: '+unknownCount+
-   '؛ منطبق با فیلترها: '+selected.length;
-
+  status.textContent='اسکن تمام شد؛ '+total+' نماد بررسی شد؛ موفق: '+success+
+   '؛ ناموفق: '+fail+'؛ صنایع شناسایی‌شده: '+knownIndustries+
+   '؛ صنعت نامشخص: '+unknownCount+'؛ منطبق با فیلترها: '+selected.length;
   renderScanResults(selected,filters);
-
  }catch(e){
   status.textContent='اسکن کامل نشد: '+e.message+'؛ ممکن است محدودیت دسترسی یا تغییر ساختار API رخ داده باشد.';
- }finally{
-  btn.disabled=false;
- }
+ }finally{btn.disabled=false}
 }
 
 function escapeHTML(s){
