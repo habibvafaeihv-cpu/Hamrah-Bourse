@@ -144,7 +144,7 @@ function showPage(page,btn){
     <option value="ALL">همه صنایع</option>
     <option value="UNKNOWN">صنعت نامشخص</option>
    </select>
-   <p class="note">فهرست صنایع پس از دریافت دیده‌بان و فقط بر اساس فیلدهای قابل شناسایی در داده API ساخته می‌شود.</p>
+   <p class="note">صنایع از اطلاعات مشخصات نماد در TSETMC دریافت می‌شوند. در صورت ناموفق بودن دریافت اطلاعات صنعت، نماد در گروه صنعت نامشخص قرار می‌گیرد.</p>
   </div>
 
   <div class="info">
@@ -183,6 +183,7 @@ function showPage(page,btn){
   </div>
   <div id="scanResults"></div>
   <p class="note">پول حقیقی در اسکنر از اختلاف حجم خرید و فروش حقیقی ضربدر قیمت و تبدیل ریال به تومان تخمین زده می‌شود؛ این مقدار ممکن است با ارزش قطعی معاملات تفاوت داشته باشد.</p>
+  <p class="note">برای هر نماد، تاریخچه قیمت و مشخصات صنعت دریافت می‌شود. خطای دریافت صنعت به‌تنهایی باعث ناموفق محسوب شدن نماد نمی‌شود.</p>
  </div>`;
  }
 
@@ -443,43 +444,65 @@ function buildReasonsBox(x,f){
  return box;
 }
 
-/* شناسایی محافظه‌کارانه صنعت:
-   فقط فیلدهای صریح و قابل خواندن پذیرفته می‌شوند.
-   کدهای عددی ناشناخته به‌عنوان نام صنعت نمایش داده نمی‌شوند. */
-function getIndustryInfo(q){
- const textFields=['industryName','industrialGroupName','groupName','cGrName','lValGroup','industry'];
- for(const key of textFields){
-  const v=q?.[key];
-  if(typeof v==='string'&&v.trim()&&!/^\d+$/.test(v.trim())){
-   return {key:'name:'+v.trim(),label:v.trim(),known:true};
-  }
+/* دریافت صنعت از API رسمی مشخصات نماد */
+function getIndustryInfo(infoData){
+ const instrument=infoData?.instrumentInfo||{};
+ const sector=instrument.sector||instrument.Sector||{};
+ const code=sector.cSecVal??sector.CSecVal??null;
+ const name=sector.lSecVal??sector.LSecVal??'';
+ const label=String(name).trim();
+ const industryCode=code===null||code===undefined?'':String(code).trim();
+
+ if(label){
+  return {
+   key:industryCode?'industry:'+industryCode:'name:'+label,
+   label:label,
+   code:industryCode,
+   known:true
+  };
  }
- const codeFields=['cGrVal','cgrval','industrialGroup','industryCode','groupCode'];
- for(const key of codeFields){
-  const v=q?.[key];
-  if(v!==undefined&&v!==null&&String(v).trim()&&!/^\d+$/.test(String(v).trim())){
-   return {key:'code:'+String(v).trim(),label:String(v).trim(),known:true};
-  }
- }
- return {key:'UNKNOWN',label:'نامشخص',known:false};
+ return {key:'UNKNOWN',label:'نامشخص',code:'',known:false};
 }
-function populateIndustryFilter(candidates){
+
+/* فهرست صنایع از نتیجه واقعی دریافت اطلاعات هر نماد ساخته می‌شود */
+function populateIndustryFilter(results){
  const select=document.getElementById('industryFilter');
  if(!select)return;
+
  const previous=select.value;
  const groups=new Map();
- candidates.forEach(q=>{
-  const g=getIndustryInfo(q);
-  if(g.known)groups.set(g.key,g.label);
+
+ results.forEach(x=>{
+  if(x.industryKey&&x.industryKey!=='UNKNOWN'&&x.industryLabel){
+   groups.set(x.industryKey,x.industryLabel);
+  }
  });
+
  select.innerHTML='';
- const all=document.createElement('option');all.value='ALL';all.textContent='همه صنایع';select.appendChild(all);
- const unknown=document.createElement('option');unknown.value='UNKNOWN';unknown.textContent='صنعت نامشخص';select.appendChild(unknown);
- [...groups.entries()].sort((a,b)=>a[1].localeCompare(b[1],'fa')).forEach(([key,label])=>{
-  const op=document.createElement('option');op.value=key;op.textContent=label;select.appendChild(op);
- });
- if([...select.options].some(o=>o.value===previous))select.value=previous;
+ const all=document.createElement('option');
+ all.value='ALL';all.textContent='همه صنایع';
+ select.appendChild(all);
+
+ const unknown=document.createElement('option');
+ unknown.value='UNKNOWN';unknown.textContent='صنعت نامشخص';
+ select.appendChild(unknown);
+
+ [...groups.entries()]
+  .sort((a,b)=>a[1].localeCompare(b[1],'fa'))
+  .forEach(([key,label])=>{
+   const op=document.createElement('option');
+   op.value=key;
+   op.textContent=label;
+   select.appendChild(op);
+  });
+
+ if([...select.options].some(o=>o.value===previous)){
+  select.value=previous;
+ }else{
+  select.value='ALL';
+ }
 }
+
 function updateScanProgress(done,total,success,fail){
  const bar=document.getElementById('scanProgressBar');
  const txt=document.getElementById('scanProgressText');
@@ -492,6 +515,7 @@ function updateScanProgress(done,total,success,fail){
  s.textContent='موفق: '+success;
  f.textContent='ناموفق: '+fail;
 }
+
 function renderScanResults(results,filters){
  const out=document.getElementById('scanResults');out.innerHTML='';
  if(!results.length){
@@ -532,80 +556,172 @@ async function runScanner(){
  const progress=document.getElementById('scanProgress');
  const filters=getFilterSettings();
  const anyFilter=filters.suspicious||filters.moneyIn||filters.moneyOut||filters.volume||filters.power;
- btn.disabled=true;out.innerHTML='';progress.style.display='block';
+
+ btn.disabled=true;
+ out.innerHTML='';
+ progress.style.display='block';
  updateScanProgress(0,0,0,0);
  status.textContent='در حال دریافت دیده‌بان بازار و اطلاعات حقیقی/حقوقی...';
+
  try{
   const [mw,ct]=await Promise.all([
    getJSON(API+'ClosingPrice/GetMarketWatch?market=0&industrialGroup=&paperTypes%5B0%5D=1&paperTypes%5B1%5D=2&paperTypes%5B2%5D=3&paperTypes%5B3%5D=4&paperTypes%5B4%5D=5&paperTypes%5B5%5D=6&paperTypes%5B6%5D=7&paperTypes%5B7%5D=8&paperTypes%5B8%5D=9&showTraded=false&withBestLimits=true&hEven=0&RefID=0'),
    getJSON(API+'ClientType/GetClientTypeAll')
   ]);
+
   const all=mw.marketwatch||[];
   const clients=ct.clientTypeAllDto||[];
-  let candidates=all.filter(x=>x.insCode&&[1,2].includes(+x.flow)&&+x.yVal===300&&(+x.qtc>0||+x.qTotCap>0));
+
+  let candidates=all.filter(x=>
+   x.insCode&&[1,2].includes(+x.flow)&&+x.yVal===300&&(+x.qtc>0||+x.qTotCap>0)
+  );
+
   candidates.sort((a,b)=>(+b.qtc||+b.qTotCap||0)-(+a.qtc||+a.qTotCap||0));
+
   if(!candidates.length)throw Error('با فیلتر اولیه نمادی پیدا نشد؛ ساختار دیده‌بان باید بررسی شود.');
+
   lastMarketData=candidates;
-  populateIndustryFilter(candidates);
-  const industrySelect=document.getElementById('industryFilter');
-  filters.industry=industrySelect?.value||filters.industry;
+
   let cmap=new Map(clients.map(x=>[String(x.insCode),x]));
   let results=[],success=0,fail=0,done=0,total=candidates.length;
+
   status.textContent='تعداد '+total+' نماد واجد شرایط دیده‌بان؛ شروع پردازش دسته‌ای...';
+
   const batchSize=5;
+
   for(let i=0;i<candidates.length;i+=batchSize){
    const batch=candidates.slice(i,i+batchSize);
+
    const rows=await Promise.all(batch.map(async q=>{
     try{
-     let hd=await getJSON(API+'ClosingPrice/GetClosingPriceDailyList/'+q.insCode+'/30');
-     let hist=(hd.closingPriceDaily||[]).filter(z=>z.dEven&&+z.pClosing>0).sort((a,b)=>+a.dEven-+b.dEven);
+     /* تاریخچه و اطلاعات صنعت هم‌زمان دریافت می‌شوند.
+        خطای اطلاعات صنعت نباید باعث حذف نماد شود. */
+     const [hd,industryData]=await Promise.all([
+      getJSON(API+'ClosingPrice/GetClosingPriceDailyList/'+q.insCode+'/30'),
+      getJSON(API+'Instrument/GetInstrumentInfo/'+q.insCode).catch(()=>null)
+     ]);
+
+     let hist=(hd.closingPriceDaily||[])
+      .filter(z=>z.dEven&&+z.pClosing>0)
+      .sort((a,b)=>+a.dEven-+b.dEven);
+
      if(hist.length<20)throw Error('تاریخچه ناکافی');
+
      let last=hist.at(-1);
-     let price=positiveValue(q.pDrCotVal,positiveValue(q.pcl,positiveValue(q.pdv,positiveValue(last.pDrCotVal,last.pClosing))));
+
+     let price=positiveValue(
+      q.pDrCotVal,
+      positiveValue(q.pcl,positiveValue(q.pdv,positiveValue(last.pDrCotVal,last.pClosing)))
+     );
+
      if(!price)throw Error('قیمت نامعتبر');
-     let vols=hist.map(z=>+z.qTotTran5J||0),closes=hist.map(z=>+z.pClosing);
+
+     let vols=hist.map(z=>+z.qTotTran5J||0);
+     let closes=hist.map(z=>+z.pClosing);
+
      let prior=vols.slice(-21,-1);
      let avg=prior.length===20?prior.reduce((a,b)=>a+b,0)/20:null;
      let ratio=avg?vols.at(-1)/avg:null;
+
      let c=cmap.get(String(q.insCode));
-     let buy=c?+c.buy_I_Volume||0:0,sell=c?+c.sell_I_Volume||0:0;
-     let bc=c?+c.buy_CountI||0:0,sc=c?+c.sell_CountI||0:0;
+     let buy=c?+c.buy_I_Volume||0:0;
+     let sell=c?+c.sell_I_Volume||0:0;
+     let bc=c?+c.buy_CountI||0:0;
+     let sc=c?+c.sell_CountI||0:0;
+
      let power=bc>0&&sc>0&&sell>0?(buy/bc)/(sell/sc):null;
+
      // تبدیل ارزش تقریبی ریالی به تومان
      let net=c?(buy-sell)*price/10:null;
-     let industry=getIndustryInfo(q);
+
+     let industry=getIndustryInfo(industryData);
+
      let x={
       symbol:q.lva||q.lVal18AFC||'نامشخص',
       company:q.lvc||q.lVal30||'',
-      price,turnover:+q.qtc||+q.qTotCap||0,
-      netFlow:net,power,volumeRatio:ratio,
-      rsi:calculateRSI(closes),mfi:calculateMFI(hist),
-      ma:calculateMA(closes),date:formatDate(last.dEven),
-      industryKey:industry.key,industryLabel:industry.label
+      price,
+      turnover:+q.qtc||+q.qTotCap||0,
+      netFlow:net,
+      power,
+      volumeRatio:ratio,
+      rsi:calculateRSI(closes),
+      mfi:calculateMFI(hist),
+      ma:calculateMA(closes),
+      date:formatDate(last.dEven),
+      industryKey:industry.key,
+      industryLabel:industry.label,
+      industryCode:industry.code
      };
+
      return {...x,...scoreStock(x)};
-    }catch(e){return null;}
+
+    }catch(e){
+     return null;
+    }
    }));
-   rows.forEach(x=>{done++;if(x){success++;results.push(x);}else fail++;});
+
+   rows.forEach(x=>{
+    done++;
+    if(x){
+     success++;
+     results.push(x);
+    }else{
+     fail++;
+    }
+   });
+
    updateScanProgress(done,total,success,fail);
    status.textContent='در حال بررسی نمادها؛ '+done+' از '+total+' نماد پردازش شد.';
+
    await wait(180);
   }
+
   if(!results.length)throw Error('هیچ نمادی با داده کافی دریافت نشد.');
+
   lastScanResults=results.slice();
+
+  /* حالا که اطلاعات صنعت نمادها دریافت شده،
+     فهرست صنایع واقعی ساخته می‌شود. */
+  populateIndustryFilter(results);
+
+  const industrySelect=document.getElementById('industryFilter');
+  filters.industry=industrySelect?.value||'ALL';
+
   let selected=results.filter(x=>{
-   let industryOK=filters.industry==='ALL'||(filters.industry==='UNKNOWN'?x.industryKey==='UNKNOWN':x.industryKey===filters.industry);
+   let industryOK=
+    filters.industry==='ALL'||
+    (filters.industry==='UNKNOWN'
+      ?x.industryKey==='UNKNOWN'
+      :x.industryKey===filters.industry);
+
    return industryOK&&(!anyFilter||applyStockFilters(x,filters));
   });
+
   selected.sort((a,b)=>b.score-a.score);
-  status.textContent='اسکن تمام شد؛ '+total+' نماد بررسی شد؛ موفق: '+success+'؛ ناموفق: '+fail+'؛ منطبق با فیلترها: '+selected.length;
+
+  let knownIndustries=new Set(
+   results.filter(x=>x.industryKey!=='UNKNOWN').map(x=>x.industryKey)
+  ).size;
+
+  let unknownCount=results.filter(x=>x.industryKey==='UNKNOWN').length;
+
+  status.textContent=
+   'اسکن تمام شد؛ '+total+
+   ' نماد بررسی شد؛ موفق: '+success+
+   '؛ ناموفق: '+fail+
+   '؛ صنایع شناسایی‌شده: '+knownIndustries+
+   '؛ صنعت نامشخص: '+unknownCount+
+   '؛ منطبق با فیلترها: '+selected.length;
+
   renderScanResults(selected,filters);
+
  }catch(e){
   status.textContent='اسکن کامل نشد: '+e.message+'؛ ممکن است محدودیت دسترسی یا تغییر ساختار API رخ داده باشد.';
  }finally{
   btn.disabled=false;
  }
 }
+
 function escapeHTML(s){
  return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
