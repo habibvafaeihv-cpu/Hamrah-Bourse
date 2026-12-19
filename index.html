@@ -6,17 +6,17 @@
 <title>بورسید | دستیار بازار سرمایه</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#edf4fc;color:#142d4d;font-family:Tahoma,Arial}
-header{background:linear-gradient(115deg,#d9eaff 0%,#f8fbff 48%,#dcecff 100%);color:#102f59;padding:16px 15px 20px;text-align:center;position:relative;overflow:hidden}
+body{margin:0;background:linear-gradient(180deg,#f4f8fd 0%,#edf3fa 100%);color:#142d4d;font-family:Tahoma,Arial}
+header{background:linear-gradient(120deg,#ffffff 0%,#edf6ff 55%,#e1efff 100%);color:#102f59;padding:13px 15px 15px;text-align:center;position:relative;overflow:hidden;border-bottom:1px solid #dce9f6}
 header:before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 85% 15%,#7db9ed35,transparent 35%),radial-gradient(circle at 10% 80%,#39d98a20,transparent 35%);pointer-events:none}
-.brand{display:flex;align-items:center;justify-content:center;gap:12px;position:relative}
-.logo-svg{width:88px;height:76px;flex:none;filter:drop-shadow(0 5px 5px #164a7718)}
+.brand{display:flex;align-items:center;justify-content:center;gap:13px;position:relative}
+.logo-svg{width:78px;height:70px;flex:none;filter:drop-shadow(0 7px 8px #164a7725)}
 .brand-copy{text-align:right}
-.brand-copy h2{margin:0;font-size:32px;color:#063e75;letter-spacing:-1px}
-.brand-copy p{margin:5px 0 0;color:#425f7b;font-size:11px}
-nav{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;padding:10px;background:#edf5ff;position:sticky;top:0;z-index:5;box-shadow:0 3px 12px #163c5d0c}
+.brand-copy h2{margin:0;font-size:34px;color:#063e75;letter-spacing:-1px;font-weight:900}
+.brand-copy p{margin:5px 0 0;color:#58738d;font-size:11px}
+nav{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;padding:10px;background:#f4f8fded;backdrop-filter:blur(12px);position:sticky;top:0;z-index:5;box-shadow:0 5px 16px #163c5d12;border-bottom:1px solid #e0eaf4}
 button{border:0;border-radius:11px;padding:12px 6px;background:#e9eff7;color:#164a77;font-weight:bold;cursor:pointer;font-family:inherit}
-nav button{background:#fff;border:1px solid #dce8f5;border-radius:15px;min-height:68px;font-size:12px;box-shadow:0 3px 9px #163c5d0b}
+nav button{background:#fff;border:1px solid #dce8f5;border-radius:15px;min-height:66px;font-size:12px;box-shadow:0 4px 12px #163c5d0d;transition:.18s}
 nav button span{display:block;font-size:25px;margin-bottom:4px;color:#0871bd}
 nav button.active{background:linear-gradient(145deg,#e1f1ff,#bfe2ff);border-color:#65b5e9;color:#06477e;box-shadow:0 4px 12px #0a6fb328}
 button.active,.primary,.search{background:#1769aa;color:white}
@@ -52,24 +52,20 @@ input[type=checkbox],input[type=radio]{width:auto;accent-color:#1769aa;transform
 .reason-title{font-weight:bold;color:#1769aa;margin-bottom:7px;font-size:13px}
 .reason-tag{display:inline-block;background:#e2f2e9;color:#17683f;border:1px solid #c9e6d5;border-radius:6px;padding:6px 8px;margin:3px;font-size:11px;line-height:1.7}
 .reason-empty{font-size:12px;color:#777;line-height:1.8}
-.home-intro{background:linear-gradient(130deg,#fff,#e7f3ff);border:1px solid #dceafa;border-radius:20px;padding:13px;margin-bottom:13px;text-align:center}
-.home-intro h2{color:#07518e;font-size:19px;margin:4px 0}
-.home-intro p{font-size:12px;color:#58738d;margin:4px 0}
-.home-logo{display:flex;justify-content:center;align-items:center;gap:10px}
-.home-logo svg{width:66px;height:58px}
-.market-banner{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:205px;padding:13px;border-radius:21px;background:linear-gradient(115deg,#062a54,#075fa8 58%,#087bc0);color:white;overflow:hidden;margin:13px 0;position:relative;box-shadow:0 7px 18px #07518e28}
-.market-banner:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,#ffffff08,transparent);pointer-events:none}
-.bull-art{width:48%;min-width:135px;position:relative;z-index:1}
-.bull-art svg{width:100%;height:auto;display:block;filter:drop-shadow(0 8px 7px #001a3980)}
-.banner-text{text-align:center;flex:1;position:relative;z-index:1}
-.banner-text h2{font-size:18px;margin:7px 0}
-.banner-text h2 span{color:#43ef91}
-.banner-text p{font-size:11px;color:#d9edff}
-.banner-text button{background:linear-gradient(90deg,#21ed85,#69f5a5);color:#063c2a;border-radius:30px;padding:10px 13px;font-size:11px;box-shadow:0 4px 12px #00d97840}
-.home-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
-.metric{background:linear-gradient(145deg,#fff,#eaf3fc);border:1px solid #e1ebf5;border-radius:16px;padding:15px 7px;text-align:center;min-width:0;box-shadow:0 4px 12px #164a7710}
-.metric strong{display:block;font-size:12px;color:#1769aa;margin-bottom:8px}
-.metric span{font-size:13px;font-weight:bold;overflow-wrap:anywhere}
+.market-banner{display:flex;align-items:center;justify-content:space-between;gap:5px;min-height:245px;padding:13px 10px;border-radius:23px;background:radial-gradient(circle at 18% 18%,#1d75b6 0%,transparent 34%),linear-gradient(120deg,#041e40 0%,#063b70 52%,#0879b8 100%);color:white;overflow:hidden;margin:3px 0 14px;position:relative;box-shadow:0 12px 26px #07518e30;border:1px solid #1c6ca5}
+.market-banner:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(135deg,transparent 0 24px,#ffffff08 25px 26px);opacity:.5;pointer-events:none}
+.market-banner:after{content:"";position:absolute;right:0;left:0;bottom:0;height:45%;background:linear-gradient(0deg,#021b39a8,transparent);pointer-events:none}
+.bull-art{width:57%;min-width:145px;position:relative;z-index:1;transform:scale(1.05);transform-origin:center}
+.bull-art svg{width:100%;height:auto;display:block;filter:drop-shadow(0 12px 10px #00152f9c)}
+.banner-text{text-align:center;flex:1;position:relative;z-index:2;padding:6px 2px}
+.banner-text h2{font-size:19px;margin:8px 0;font-weight:900;text-shadow:0 2px 8px #00172e55}
+.banner-text h2 span{color:#5dffad}
+.banner-text p{font-size:11px;color:#d9edff;line-height:1.9}
+.banner-text button{background:linear-gradient(100deg,#16c978,#73f6ad);color:#043a28;border-radius:30px;padding:11px 13px;font-size:11px;box-shadow:0 5px 15px #00d97850}
+.home-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.metric{background:linear-gradient(155deg,#fff,#eef5fc);border:1px solid #dce8f4;border-radius:15px;padding:13px 4px;text-align:center;min-width:0;box-shadow:0 5px 14px #164a7710}
+.metric strong{display:block;font-size:11px;line-height:1.65;color:#1769aa;margin-bottom:7px;min-height:34px}
+.metric span{font-size:11px;font-weight:800;overflow-wrap:anywhere;line-height:1.6;color:#526b83}
 .section-title{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0 10px}
 .section-title h3{margin:0}
 .analysis-options{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:15px 0}
@@ -78,8 +74,9 @@ input[type=checkbox],input[type=radio]{width:auto;accent-color:#1769aa;transform
 .analysis-options button:active{background:#dceeff}
 .home-section{margin-top:13px}
 .home-section .info{margin-top:0}
-@media(min-width:600px){.home-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.market-banner{min-height:245px}.bull-art{width:40%;max-width:330px}.banner-text h2{font-size:23px}}
-@media(max-width:380px){main{padding:9px}nav{gap:5px;padding:8px}nav button{font-size:11px;padding:9px 2px}.market-banner{min-height:160px;padding:8px}.banner-text h2{font-size:13px}.banner-text button{font-size:10px;padding:8px}.home-intro h2{font-size:19px}.metric strong{font-size:11px}.brand-copy h2{font-size:27px}.logo-svg{width:72px;height:65px}}
+@media(min-width:600px){main{padding:18px}.market-banner{min-height:285px;padding:20px 30px}.bull-art{width:43%;max-width:370px}.banner-text h2{font-size:25px}.metric{padding:17px 10px}.metric strong{font-size:13px}.metric span{font-size:13px}}
+@media(max-width:380px){main{padding:9px}nav{gap:5px;padding:8px}nav button{font-size:11px;padding:9px 2px;min-height:61px}.market-banner{min-height:174px;padding:7px 5px}.bull-art{width:51%;min-width:125px}.banner-text h2{font-size:14px;margin:6px 0}.banner-text p{font-size:10px}.banner-text button{font-size:10px;padding:8px 9px}.metric{padding:10px 2px;border-radius:12px}.metric strong{font-size:9px;min-height:30px;margin-bottom:4px}.metric span{font-size:9px}.brand-copy h2{font-size:29px}.logo-svg{width:69px;height:62px}}
+
 </style>
 </head>
 <body>
@@ -123,11 +120,6 @@ function showPage(page,btn){
  const c=document.getElementById('content');
  if(page==='home'){
  c.innerHTML=`
- <div class="home-intro">
-  <div class="home-logo">${logoMark}</div>
-  <h2>بورسید؛ همراه هوشمند بازار سرمایه</h2>
-  <p>فرصت‌های بازار را هوشمندانه‌تر دنبال کن</p>
- </div>
  <div class="market-banner">
   <div class="bull-art">
    <svg viewBox="0 0 420 300" xmlns="http://www.w3.org/2000/svg" aria-label="گاو نر قدرتمند بازار بورس">
@@ -244,9 +236,9 @@ function positiveValue(a,b){const x=Number(a);if(Number.isFinite(x)&&x>0)return 
 function addRow(parent,label,value){
  const row=document.createElement('div');row.className='item';
  const a=document.createElement('span'),b=document.createElement('span');a.textContent=label;b.textContent=value;
- const lab=String(label),val=String(value);
- if(/خروج|منفی|کاهش|زیان/.test(lab)||/^\s*-/.test(val))b.classList.add('negative');
- else if(/ورود|مثبت|افزایش|سود/.test(lab)||/^\s*\+/.test(val))b.classList.add('positive');
+ const lab=String(label),val=String(value).trim();
+ if(/^\s*-/.test(val)||/خروج|منفی|کاهش|زیان|فروشنده/.test(lab))b.classList.add('negative');
+ else if(/^\s*\+/.test(val)||/ورود|مثبت|افزایش|سود|خریدار/.test(lab))b.classList.add('positive');
  row.append(a,b);parent.appendChild(row);
 }
 function calculateRSI(v,p=14){if(v.length<=p)return null;let g=0,l=0;for(let i=v.length-p;i<v.length;i++){let d=v[i]-v[i-1];if(d>0)g+=d;else l-=d;}let ag=g/p,al=l/p;if(!al)return ag?100:50;return 100-100/(1+ag/al);}
